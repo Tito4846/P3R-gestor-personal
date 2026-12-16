@@ -1,528 +1,168 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { SOCIALS as ITEMS, openLink } from "@/data/portfolio";
+// REDES, drawn like the game's VÍNCULO SOCIAL screen: each network is a bond with its rank.
 
-// ── DATA ──────────────────────────────────────────────────────────────────────
+import { useEffect, useEffectEvent, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { SOCIALS, openLink } from "@/data/portfolio";
+import type { HeroScene } from "./heroEngine";
+import { CYAN, Camp, Digits, Guide, Piece, Txt, WATER, heading, poly } from "./camp";
+import { frames } from "./p3r";
+import { FONT, GEO, SFX, playSfx } from "./shared";
 
-const CHARS = [
-  "/images/char1.png",
-  "/images/char2.png",
-  "/images/char3.png",
-];
+const NAVY = "#0e0e55", RED = "#fd0001";
+const VISIBLE = 5;
+const ROW = { x: 83, y: 257, dx: 25, dy: 150 };
+const SHAPE = "polygon(0 0, 96.2% 0, 100% 100%, 3.8% 100%)";
+const BUTTON = "polygon(0 0, 97% 0, 100% 100%, 3% 100%)";
 
-const ROLES = [
-  { text: "LÍDER", color: "#e8c100" },
-  { text: "EQUIPO", color: "#4a8fff" },
-  { text: "EQUIPO", color: "#4a8fff" },
-];
+// He raises the card, shows it when a network is opened, and takes it back
+const LIST: HeroScene = {
+  intro: "CommuStart", loop: "CommuLoop", card: true,
+  camera: [0, 0.42, 0], shadow: [72, 20], boardFrom: [500, -440],
+  board: ctx => {
+    poly(ctx, "#fff", [[-900, 1855], [0, 1060], [1200, 0], [1653, -400], [2931, -400], [1920, 490], [1290, 1045], [660, 1600], [-900, 2974]]);
+    heading(ctx, "REDES", { x: 1275, y: 1030, size: 300, width: 900, angle: -41.4, color: "#a8a8a8" });
+  },
+};
 
+const DETAIL: HeroScene = { ...LIST, intro: "CommuListStart", loop: "CommuListLoop" };
+const BACK: HeroScene   = { ...LIST, intro: "CommuListCancel" };
 
-// ── COMPONENT ─────────────────────────────────────────────────────────────────
+const numeral = (i: number) => `vinculo/${String(725 + Math.min(i, 21)).padStart(4, "0")}`;
+
+function Row({ item, index, on }: { item: (typeof SOCIALS)[number]; index: number; on: boolean }) {
+  const ink = on ? "#000" : CYAN, paper = on ? "#fff" : NAVY;
+  return (
+    <>
+      {on && (
+        <motion.div
+          initial={{ opacity: 0, x: -8, y: 6 }} animate={{ opacity: 1, x: 0, y: 0 }} transition={frames(6)}
+          style={{ position: "absolute", left: 12, top: -4, width: 608, height: 137, clipPath: SHAPE, background: RED }}
+        />
+      )}
+      <div style={{ position: "absolute", left: 0, top: 0, width: on ? 598 : 608, height: 138, clipPath: SHAPE, background: paper }} />
+      {/* The numbered card */}
+      <Piece id="vinculo/0751" w={115} h={134} scale={0.93} color={paper} style={{ position: "absolute", left: -4, top: -11 }} />
+      <Piece id="vinculo/0750" w={115} h={134} scale={0.87} color={ink} style={{ position: "absolute", left: 1, top: -8 }} />
+      <Piece id={numeral(index)} w={81} h={57} scale={0.9} color={paper} style={{ position: "absolute", left: 17, top: 24 }} />
+      <div style={{ position: "absolute", left: 102, top: 8, maxWidth: 300, overflow: "hidden", whiteSpace: "nowrap", fontFamily: FONT, fontStyle: "italic", fontSize: 56, lineHeight: "68px", color: ink, letterSpacing: -1 }}>
+        {item.label}
+      </div>
+      {item.rank >= 10
+        ? <Piece id="vinculo/0805" w={210} h={95} scale={0.96} color={ink} style={{ position: "absolute", right: 14, top: -5 }} />
+        : <>
+            <Piece id="vinculo/0780" w={116} h={35} scale={0.9} color={ink} style={{ position: "absolute", left: 392, top: 48 }} />
+            {item.rank > 0
+              ? <Piece id={`vinculo/0${780 + item.rank}`} w={227} h={193} scale={0.4} color={ink} style={{ position: "absolute", left: 495, top: 8 }} />
+              : <div style={{ position: "absolute", left: 506, top: 44, width: 56, height: 12, transform: "skewX(-14deg)", background: ink }} />}
+          </>}
+      <div style={{ position: "absolute", left: 36, top: 80, width: 540, height: 50, borderRadius: 3, background: ink, textAlign: "center" }}>
+        <Txt size={40} color={on ? "#fff" : NAVY} align="center">{item.handle}</Txt>
+      </div>
+    </>
+  );
+}
 
 export default function Socials() {
+  const [active, setActive] = useState(0);
+  const [detail, setDetail] = useState(false);
+  const [link, setLink]     = useState(0);
+  const [scene, setScene]   = useState(LIST);
 
-  const [active, setActive]           = useState(0);
-  const [mounted, setMounted]         = useState(false);
-  const [activeLink, setActiveLink]   = useState(0);
-  const [focus, setFocus]             = useState<"left" | "right">("left");
+  const item  = SOCIALS[active];
+  const first = Math.max(0, Math.min(active - VISIBLE + 1, SOCIALS.length - VISIBLE));
+  const shown = SOCIALS.slice(first, first + VISIBLE);
 
+  const move = (to: number) => {
+    const next = (to + SOCIALS.length) % SOCIALS.length;
+    if (next !== active) { setActive(next); playSfx(SFX.move); }
+  };
+  const open  = (i = active) => { setActive(i); setLink(0); setDetail(true); setScene(DETAIL); playSfx(SFX.select); };
+  const close = () => { setDetail(false); setScene(BACK); playSfx(SFX.close); };
+  const go    = (i = link) => { const url = item.links[i]?.url || item.href; if (url) { playSfx(SFX.select); openLink(url); } };
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (!detail) {
+      if (e.key === "ArrowDown") move(active + 1);
+      if (e.key === "ArrowUp")   move(active - 1);
+      if (e.key === "Enter" || e.key === "ArrowRight") open();
+      return;
+    }
+    const n = item.links.length;
+    if (e.key === "ArrowDown" && n > 1) { setLink(l => (l + 1) % n); playSfx(SFX.move); }
+    if (e.key === "ArrowUp" && n > 1)   { setLink(l => (l + n - 1) % n); playSfx(SFX.move); }
+    if (e.key === "ArrowLeft" || e.key === "Backspace") close();
+    if (e.key === "Enter") go();
+  });
   useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 60);
-    return () => clearTimeout(t);
+    const handler = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
   }, []);
 
-  useEffect(() => {
-
-    const onKey = (e: KeyboardEvent) => {
-
-      if (focus === "left") {
-
-        if (e.key === "ArrowUp")   setActive(i => Math.max(0, i - 1));
-        if (e.key === "ArrowDown") setActive(i => Math.min(ITEMS.length - 1, i + 1));
-
-        if (e.key === "ArrowRight") {
-          setFocus("right");
-          setActiveLink(0);
-        }
-
-        if (e.key === "Enter") {
-          openLink(ITEMS[active].href);
-        }
-
-      } else {
-
-        const linkCount = ITEMS[active].links.length;
-        if (e.key === "ArrowUp")   setActiveLink(i => Math.max(0, i - 1));
-        if (e.key === "ArrowDown") setActiveLink(i => Math.min(linkCount - 1, i + 1));
-        if (e.key === "ArrowLeft") setFocus("left");
-
-        if (e.key === "Enter") {
-          openLink(ITEMS[active].links[activeLink].url);
-        }
-
-      }
-
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-
-  }, [active, focus, activeLink]);
-
-  const item = ITEMS[active];
-
   return (
-    <div className="absolute inset-0 overflow-hidden" id="socials-screen">
+    <Camp water="vinculo" colors={WATER} hero={scene}>
+      <AnimatePresence mode="wait">
+        {!detail ? (
+          <motion.div key="list" exit={{ x: -700, opacity: 0 }} transition={frames(6)} style={{ position: "absolute", inset: 0 }}>
+            <motion.div
+              initial={{ x: -400 }} animate={{ x: 0 }} transition={frames(5, 4)}
+              style={{ position: "absolute", left: 72, top: 146, fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 88, letterSpacing: -4, color: "#fff" }}
+            >LISTA</motion.div>
 
-      {/* BG VIDEO */}
-      <video
-        autoPlay loop muted playsInline
-        className="absolute inset-0 w-full h-full object-cover"
-      >
-        <source src="/videos/equip.mp4" type="video/mp4" />
-      </video>
-
-      {/* ENTRY MASK */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 9,
-          overflow: "hidden",
-          background: "#0047FF",
-          clipPath: "circle(0 at 50% 50%)",
-          animation: "socials-entry-reveal 1.2s cubic-bezier(0.16,1,0.3,1) forwards",
-          pointerEvents: "none",
-        }}
-      >
-        <video
-          autoPlay loop muted playsInline
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
-        >
-          <source src="/videos/equip.mp4" type="video/mp4" />
-        </video>
-      </div>
-
-      <style>{`
-        @keyframes socials-entry-reveal {
-          from { clip-path: circle(0 at 50% 50%); }
-          to   { clip-path: circle(150vmax at 50% 50%); }
-        }
-        @keyframes sc-arrow-left {
-          0%, 100% { transform: translateX(0); opacity: 1; }
-          50%       { transform: translateX(-5px); opacity: 0.4; }
-        }
-        @keyframes sc-arrow-right {
-          0%, 100% { transform: translateX(0); opacity: 1; }
-          50%       { transform: translateX(5px); opacity: 0.4; }
-        }
-        @keyframes sc-right-nav-pop {
-          0%   { opacity: 0; transform: scale(0.55) translateY(-10px); }
-          65%  { opacity: 1; transform: scale(1.1) translateY(2px); }
-          100% { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        @keyframes sc-infobar-in {
-          0%   { opacity: 0; transform: translateX(40px); }
-          60%  { opacity: 1; transform: translateX(-4px); }
-          100% { opacity: 1; transform: translateX(0); }
-        }
-        .sc-arrow-left  { animation: sc-arrow-left  0.8s ease-in-out infinite; display: inline-block; }
-        .sc-arrow-right { animation: sc-arrow-right 0.8s ease-in-out infinite; display: inline-block; }
-        .sc-right-nav-pop { animation: sc-right-nav-pop 0.38s cubic-bezier(0.22,1,0.36,1) both; }
-        .sc-infobar-in { animation: sc-infobar-in 0.35s cubic-bezier(0.22,1,0.36,1) both; }
-      `}</style>
-
-      {/* ── LEFT: BAR LIST ── */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 10,
-          pointerEvents: "none",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-start",
-          justifyContent: "center",
-          gap: 6,
-        }}
-      >
-        {ITEMS.map((it, i) => {
-
-          const isActive = active === i;
-
-          return (
-            <div
-              key={it.id}
-              onClick={() => {
-                if (isActive) openLink(it.href);
-                else { setActive(i); setFocus("left"); }
-              }}
-              onMouseEnter={() => setActive(i)}
-              style={{
-                position: "relative",
-                flexShrink: 0,
-                pointerEvents: "all",
-                cursor: "pointer",
-                transform: mounted ? "translateX(0)" : "translateX(-100%)",
-                transition: `transform 0.55s cubic-bezier(0.22,1,0.36,1) ${i * 80}ms`,
-              }}
-            >
-
-              {/* RED UNDERLAY */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: 0, left: 0,
-                  width: "45vw",
-                  height: isActive ? 90 : 64,
-                  background: "#c4001a",
-                  clipPath: "polygon(50% 0, 100% 0, 100% 100%, calc(50% - 10px) 100%)",
-                  transform: "translateY(-7px)",
-                  opacity: isActive ? 1 : 0,
-                  transition: "opacity 0.2s ease, height 0.3s cubic-bezier(0.22,1,0.36,1)",
-                  zIndex: 0,
-                  pointerEvents: "none",
-                }}
-              />
-
-              {/* MAIN BAR */}
-              <div
-                style={{
-                  position: "relative",
-                  width: "45vw",
-                  height: isActive ? 90 : 64,
-                  background: "#111",
-                  clipPath: "polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)",
-                  boxShadow: "0 6px 24px rgba(0,0,0,0.65)",
-                  transition: "height 0.3s cubic-bezier(0.22,1,0.36,1)",
-                  overflow: "hidden",
-                  zIndex: 1,
-                }}
-              >
-
-                {/* WHITE FILL */}
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background: "#fff",
-                    clipPath: isActive
-                      ? "polygon(22% 0, 100% 0, calc(100% - 14px) 100%, calc(22% + 138px) 100%)"
-                      : "polygon(100% 0, 100% 0, calc(100% - 32px) 100%, calc(100% - 32px) 100%)",
-                    transition: "clip-path 0.35s cubic-bezier(0.22,1,0.36,1)",
-                    zIndex: 0,
-                  }}
-                />
-
-                {/* SHADE */}
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 0, bottom: 0, left: "73%", width: "6%",
-                    background: "linear-gradient(90deg, rgba(0,0,0,0.15) 0%, transparent 100%)",
-                    opacity: isActive ? 1 : 0,
-                    transition: "opacity 0.35s ease",
-                    zIndex: 1,
-                    pointerEvents: "none",
-                  }}
-                />
-
-                {/* CHARACTER */}
-                <img
-                  src={CHARS[i]}
-                  alt=""
-                  style={{
-                    position: "absolute",
-                    top: 0, left: 110,
-                    height: "100%", width: "auto", maxWidth: 160,
-                    objectFit: "cover", objectPosition: "top",
-                    pointerEvents: "none",
-                    zIndex: 3,
-                    clipPath: "polygon(20px 0%, 100% 0%, calc(100% - 20px) 100%, 0% 100%)",
-                  }}
-                />
-
-                {/* CONTENT */}
-                <div
-                  style={{
-                    position: "relative",
-                    zIndex: 4,
-                    height: "100%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "0 20px",
-                  }}
+            {shown.map((s, k) => {
+              const i = first + k;
+              return (
+                <motion.div
+                  key={s.id}
+                  initial={{ x: -700 }} animate={{ x: 0 }} transition={frames(5, 5 + k)}
+                  onMouseEnter={() => move(i)} onClick={() => open(i)}
+                  style={{ position: "absolute", left: ROW.x + k * ROW.dx, top: ROW.y + k * ROW.dy, width: 620, height: 138, cursor: "pointer", zIndex: i === active ? 2 : 1 }}
                 >
+                  <Row item={s} index={i} on={i === active} />
+                </motion.div>
+              );
+            })}
 
-                  {/* ROLE */}
-                  <div
-                    style={{
-                      fontFamily: "'Anton', sans-serif",
-                      fontSize: 50,
-                      letterSpacing: -2,
-                      color: "#fff",
-                      transform: "rotate(-30deg)",
-                      userSelect: "none",
-                      lineHeight: 1,
-                      padding: "0 16px 0 8px",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {ROLES[i].text}
-                  </div>
-
-                  {/* LABEL + ICON */}
-                  <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                      <span style={{ fontSize: 22, userSelect: "none" }}>{it.icon}</span>
-                      <span
-                        style={{
-                          fontFamily: "'Bebas Neue', sans-serif",
-                          fontSize: 28,
-                          letterSpacing: 4,
-                          color: isActive ? "#111" : "rgba(255,255,255,0.85)",
-                          transition: "color 0.2s ease",
-                          userSelect: "none",
-                        }}
-                      >
-                        {it.label}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        fontFamily: "'Bebas Neue', sans-serif",
-                        fontSize: 14,
-                        letterSpacing: 2,
-                        color: isActive ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.3)",
-                        transition: "color 0.2s ease",
-                        userSelect: "none",
-                      }}
-                    >
-                      {it.handle}
-                    </div>
-                  </div>
-
-                  {/* STATS */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, paddingRight: 24, flexShrink: 0 }}>
-                    {it.stats.map(s => (
-                      <div key={s.tag} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                          <span
-                            style={{
-                              fontFamily: "'Bebas Neue', sans-serif",
-                              fontSize: 9,
-                              letterSpacing: 1.5,
-                              padding: "1px 4px",
-                              border: `1px solid ${s.color}`,
-                              color: s.color,
-                              lineHeight: 1.4,
-                              userSelect: "none",
-                            }}
-                          >
-                            {s.tag}
-                          </span>
-                          <span
-                            style={{
-                              fontFamily: "'Bebas Neue', sans-serif",
-                              fontSize: 26,
-                              fontStyle: "italic",
-                              color: isActive ? "#111" : "#fff",
-                              transition: "color 0.2s ease",
-                              letterSpacing: 1,
-                              userSelect: "none",
-                            }}
-                          >
-                            {s.value}
-                          </span>
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 1, marginTop: 2, width: "100%" }}>
-                          <div style={{ height: 3, background: s.color, width: "100%" }} />
-                          <div style={{ height: 2, background: "#000", width: "100%" }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                </div>
-
+            {SOCIALS.length > VISIBLE && (
+              <div style={{ position: "absolute", left: 142, top: 826, width: 22, height: 210, transform: "skewX(9deg)", background: NAVY }}>
+                <div style={{ position: "absolute", left: 5, right: 5, top: 5 + (first / SOCIALS.length) * 200, height: (VISIBLE / SOCIALS.length) * 200, background: "#fff" }} />
               </div>
-            </div>
-          );
-
-        })}
-      </div>
-
-      {/* ── RIGHT NAV LABEL ── */}
-      {mounted && (
-        <div
-          key={active}
-          className="sc-right-nav-pop"
-          style={{
-            position: "fixed",
-            top: 40, right: 40,
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            pointerEvents: "none",
-            zIndex: 50,
-          }}
-        >
-          <span className="sc-arrow-left" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#c4001a" }}>◄</span>
-          <span
-            style={{
-              fontFamily: "'Bebas Neue', sans-serif",
-              fontSize: 100,
-              letterSpacing: 3,
-              lineHeight: 1,
-              color: "#fff",
-              WebkitTextStroke: "2px #000",
-              userSelect: "none",
-            }}
-          >
-            LB
-          </span>
-          <span
-            style={{
-              fontFamily: "'Bebas Neue', sans-serif",
-              fontSize: 28,
-              letterSpacing: 3,
-              color: "#111",
-              padding: "0 8px",
-              userSelect: "none",
-            }}
-          >
-            {item.label}
-          </span>
-          <span
-            style={{
-              fontFamily: "'Bebas Neue', sans-serif",
-              fontSize: 100,
-              letterSpacing: 3,
-              lineHeight: 1,
-              color: "#fff",
-              WebkitTextStroke: "2px #000",
-              userSelect: "none",
-            }}
-          >
-            RB
-          </span>
-          <span className="sc-arrow-right" style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, color: "#c4001a" }}>►</span>
-        </div>
-      )}
-
-      {/* ── RIGHT: LINK BARS ── */}
-      {mounted && item.links.map((link, i) => (
-        <div
-          key={`${active}-${i}`}
-          className="sc-infobar-in"
-          onClick={() => {
-            setFocus("right");
-            setActiveLink(i);
-            openLink(link.url);
-          }}
-          onMouseEnter={() => { setFocus("right"); setActiveLink(i); }}
-          style={{
-            position: "fixed",
-            right: 0,
-            left: "65%",
-            top: `${155 + i * 52}px`,
-            height: 46,
-            background: focus === "right" && activeLink === i ? "#111" : "transparent",
-            padding: focus === "right" && activeLink === i ? "1.5px" : 0,
-            borderRadius: focus === "right" && activeLink === i ? 8 : 0,
-            pointerEvents: "all",
-            cursor: "pointer",
-            zIndex: 50,
-            animationDelay: `${i * 50}ms`,
-            transition: "background 0.15s ease",
-          }}
-        >
-          <div
-            style={{
-              position: "relative",
-              width: "100%",
-              height: "100%",
-              background: focus === "right" && activeLink === i ? "#fff" : "transparent",
-              borderRadius: focus === "right" && activeLink === i ? 7 : 0,
-              display: "flex",
-              alignItems: "center",
-              overflow: "hidden",
-            }}
-          >
-            {/* RED TOP STRIPE on selected */}
-            {focus === "right" && activeLink === i && (
-              <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 4, background: "#c4001a", zIndex: 1 }} />
             )}
+          </motion.div>
+        ) : (
+          <motion.div key="detail" initial={{ x: -700, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -700, opacity: 0 }} transition={frames(6)} style={{ position: "absolute", inset: 0 }}>
+            <div style={{ position: "absolute", left: 83, top: 190 }}><Row item={item} index={active} on /></div>
 
-            <img
-              src={item.barIcon}
-              alt=""
-              style={{ height: "55%", width: "auto", flexShrink: 0, marginLeft: 14, objectFit: "contain" }}
-            />
+            <div style={{ position: "absolute", left: 112, top: 362, width: 640, height: 78 + item.stats.length * 74, background: NAVY, clipPath: "polygon(0 0, 94% 0, 100% 100%, 6% 100%)" }} />
+            {item.stats.map((s, i) => (
+              <div key={s.tag} style={{ position: "absolute", left: 172 + i * 14, top: 398 + i * 74, width: 500, display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: `4px solid ${CYAN}` }}>
+                <span style={{ fontFamily: FONT, fontStyle: "italic", fontWeight: 700, fontSize: 38, color: CYAN }}>{s.tag}</span>
+                <Digits value={s.value} first={970} folder="mision" w={31} h={39} gap={0} color="#fff" scale={1.15} />
+              </div>
+            ))}
 
-            <span
-              style={{
-                flex: 1,
-                fontFamily: "'Bebas Neue', sans-serif",
-                fontSize: 22,
-                letterSpacing: 2,
-                color: "#111",
-                padding: "0 14px",
-                userSelect: "none",
-              }}
-            >
-              {link.label}
-            </span>
+            {item.links.map((l, i) => (
+              <div
+                key={l.label} onMouseEnter={() => setLink(i)} onClick={() => go(i)}
+                style={{ position: "absolute", left: 160 + i * 16, top: 480 + item.stats.length * 74 + i * 92, width: 560, height: 76, cursor: "pointer" }}
+              >
+                {i === link && <div style={{ position: "absolute", inset: 0, transform: "translate(8px, -7px)", background: RED, clipPath: BUTTON }} />}
+                <div style={{ position: "absolute", inset: 0, background: i === link ? "#fff" : NAVY, clipPath: BUTTON }} />
+                <div style={{ position: "relative", textAlign: "center", lineHeight: "76px" }}>
+                  <Txt size={42} color={i === link ? "#000" : CYAN} align="center">{l.label}</Txt>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-            <span
-              style={{
-                height: "70%",
-                background: "#000",
-                display: "flex",
-                alignItems: "center",
-                padding: "0 12px",
-                fontFamily: "'Bebas Neue', sans-serif",
-                fontSize: 20,
-                letterSpacing: 1,
-                color: "#fff",
-                flexShrink: 0,
-                borderRadius: 6,
-                marginRight: 4,
-                userSelect: "none",
-              }}
-            >
-              ABRIR
-            </span>
-          </div>
-        </div>
-      ))}
-
-      {/* FOOTER HINTS */}
-      <div
-        style={{
-          position: "fixed",
-          bottom: 20, right: 28,
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "flex-end",
-          gap: 5,
-          fontFamily: "'Bebas Neue', sans-serif",
-          zIndex: 50,
-          pointerEvents: "none",
-          opacity: mounted ? 1 : 0,
-          transition: "opacity 0.4s ease 0.6s",
-        }}
-      >
-        {[["↑↓", "ELEGIR"], ["→", "ENLACES"], ["↵", "ABRIR"], ["ESC", "VOLVER"]].map(([key, label]) => (
-          <div key={key} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, letterSpacing: 2, color: "rgba(255,255,255,0.22)" }}>
-            <span style={{ border: "1px solid rgba(255,255,255,0.15)", borderRadius: 3, padding: "1px 6px", fontSize: 11 }}>{key}</span>
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
-
-    </div>
+      <Guide
+        text={detail ? "¿Qué enlace querés abrir?" : "¿Qué red querés ver?"}
+        keys={detail ? [["↵", "Abrir", () => go()], ["←", "Lista", close], ["ESC", "Volver"]] : [["↵", "Confirmar", () => open()], ["ESC", "Volver"]]}
+      />
+    </Camp>
   );
 }

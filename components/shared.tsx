@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 export const BLUE = "#1f3df0";
 export const FONT = "'Barlow Semi Condensed', sans-serif";
 export const GEO  = "Montserrat, sans-serif"; // heavy geometric italics (calendar numerals)
+export const MENU_FONT = "'Inter Tight', Montserrat, sans-serif"; // main menu: close to the game's heavy Helvetica
 
 // Videos that can play behind a screen, one picked at random per visit
 export const BACKGROUNDS = [

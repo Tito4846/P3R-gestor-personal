@@ -14,24 +14,37 @@ export const openLink = (url: string) => {
   if (url) window.open(url, "_blank");
 };
 
+// ══ DINERO ═══════════════════════════════════════════════════════════════════
+
+// El recuadro de arriba a la izquierda del menú principal
+export const WALLET = { amount: 73797, label: "dinero actual" };
+
 // ══ SOBRE MÍ ═════════════════════════════════════════════════════════════════
+
+// face:  quién sale en el panel: 0 protagonista, 1 Yukari, 2 Junpei, 3 Akihiko, 4 Mitsuru,
+//        5 Ken, 6 Koromaru, 7 Aigis, 8 Shinjiro, 9 Fuuka
+// level, ps, pe: los tres números del panel (por ejemplo tu edad); con "—" queda un guion
+// upper: lo que se ve a la derecha, un renglón por línea · lower: el remate de abajo
 
 export const ABOUT_ITEMS = [
   {
     id: "about",
     label: "SOBRE MÍ",
+    face: 0, level: "—", ps: "—", pe: "—",
     upper: ["nombre: —", "edad: —", "rol: —"],
     lower: "—",
   },
   {
     id: "funfact",
     label: "DATO CURIOSO",
+    face: 2, level: "—", ps: "—", pe: "—",
     upper: ["—", "—"],
     lower: "—",
   },
   {
     id: "weirdfact",
     label: "DATO RARO",
+    face: 6, level: "—", ps: "—", pe: "—",
     upper: ["—", "—"],
     lower: "—",
   },
@@ -135,10 +148,13 @@ export const GITHUB = {
 
 // ══ REDES ═══════════════════════════════════════════════════════════════════
 
+// rank: el rango del vínculo, de 1 a 10 (10 se muestra como MÁX.; 0 deja un guion)
+
 export const SOCIALS = [
   {
     id: "instagram",
-    label: "INSTAGRAM",
+    rank: 0,
+    label: "Instagram",
     icon: "📷",
     barIcon: "/images/icon1.png",
     href: "",
@@ -153,7 +169,8 @@ export const SOCIALS = [
   },
   {
     id: "linkedin",
-    label: "LINKEDIN",
+    rank: 0,
+    label: "LinkedIn",
     icon: "💼",
     barIcon: "/images/icon2.png",
     href: "",
@@ -168,7 +185,8 @@ export const SOCIALS = [
   },
   {
     id: "youtube",
-    label: "YOUTUBE",
+    rank: 0,
+    label: "YouTube",
     icon: "🎬",
     barIcon: "/images/icon3.png",
     href: "",
@@ -183,11 +201,48 @@ export const SOCIALS = [
   },
 ];
 
+// ══ PROYECTOS ════════════════════════════════════════════════════════════════
+
+// Cada proyecto es una misión; las dos listas se cambian con Q y E.
+//   n:        número (se puede ordenar por él con X)
+//   name:     nombre del proyecto
+//   deadline: fecha límite, texto libre ("—" si no tiene)
+//   state:    "disponible" | "progreso" | "informar" | "completada" | "caducada" | "suspendida" | "desconocida"
+//   task:     qué falta hacer, un punto por línea
+//   url:      enlace que se abre con Enter (puede quedar vacío)
+
+export type ProjectState = "disponible" | "progreso" | "informar" | "completada" | "caducada" | "suspendida" | "desconocida";
+
+export interface Project {
+  n: number;
+  name: string;
+  deadline: string;
+  state: ProjectState;
+  task: string[];
+  url: string;
+}
+
+export const PROJECT_LISTS: { label: string; items: Project[] }[] = [
+  {
+    label: "Proyectos",
+    items: [
+      { n: 1, name: "—", deadline: "—", state: "progreso",   task: ["—"], url: "" },
+      { n: 2, name: "—", deadline: "—", state: "disponible", task: ["—"], url: "" },
+      { n: 3, name: "—", deadline: "—", state: "completada", task: ["—"], url: "" },
+    ],
+  },
+  {
+    label: "Ideas",
+    items: [
+      { n: 1, name: "—", deadline: "—", state: "desconocida", task: ["—"], url: "" },
+      { n: 2, name: "—", deadline: "—", state: "desconocida", task: ["—"], url: "" },
+    ],
+  },
+];
+
 // ══ MENSAJES ═════════════════════════════════════════════════════════════════
 
-// Avatar: una imagen de /public (se tiñe con `color`) o, si no hay imagen,
-// un icono: "mail", "star" o "heart".
-export type MailIcon = "mail" | "star" | "heart";
+// `portrait` elige el retrato del juego que acompaña al mensaje.
 
 export interface MailMessage {
   id: string;       // identificador único (sirve para recordar si ya se leyó)
@@ -196,9 +251,7 @@ export interface MailMessage {
   subject: string;  // asunto (lo que se ve en la lista)
   date: string;     // fecha a mostrar, texto libre
   body: string;     // texto completo (podés usar saltos de línea con \n)
-  color: string;    // color del avatar
-  avatar?: string;
-  icon?: MailIcon;
+  portrait: number; // retrato del juego: 0-22 personajes, 23-37 locales y otros (public/p3r/retratos/N.png)
   unread?: boolean; // lo usa Gmail; tus mensajes cuentan como no leídos hasta abrirlos
 }
 
@@ -206,11 +259,11 @@ export const MAIL = {
   // Tu dirección de Gmail (opcional, se muestra en la bandeja)
   address: "",
   messages: [
-    { id: "m1", from: "—", email: "", subject: "—", date: "—", body: "—", color: "#2fd3ff", avatar: "/images/mainm.jpeg" },
-    { id: "m2", from: "—", email: "", subject: "—", date: "—", body: "—", color: "#e04ef2", avatar: "/images/mainf.jpeg" },
-    { id: "m3", from: "—", email: "", subject: "—", date: "—", body: "—", color: "#ff2f55", avatar: "/images/mainm2.jpeg" },
-    { id: "m4", from: "—", email: "", subject: "—", date: "—", body: "—", color: "#8fb4ff", icon: "star" },
-    { id: "m5", from: "—", email: "", subject: "—", date: "—", body: "—", color: "#8fb4ff", icon: "mail" },
+    { id: "m1", from: "—", email: "", subject: "—", date: "—", body: "—", portrait: 0 },
+    { id: "m2", from: "—", email: "", subject: "—", date: "—", body: "—", portrait: 1 },
+    { id: "m3", from: "—", email: "", subject: "—", date: "—", body: "—", portrait: 3 },
+    { id: "m4", from: "—", email: "", subject: "—", date: "—", body: "—", portrait: 5 },
+    { id: "m5", from: "—", email: "", subject: "—", date: "—", body: "—", portrait: 6 },
   ] as MailMessage[],
 };
 

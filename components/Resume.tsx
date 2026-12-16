@@ -1,301 +1,138 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { RESUME_ITEMS as ITEMS, SUMMARY_PANELS, EXPANDED_PANELS } from "@/data/portfolio";
+// CURRÍCULUM, drawn like the game's AJUSTES screen. Enter opens the full detail.
 
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { EXPANDED_PANELS, RESUME_ITEMS, SUMMARY_PANELS } from "@/data/portfolio";
+import type { HeroScene } from "./heroEngine";
+import { Camp, Cursor, Guide, LIST_IN, Par, Piece, Txt, heading, poly } from "./camp";
+import { frames } from "./p3r";
+import { SFX, playSfx } from "./shared";
 
-// ── SHARED STYLES ─────────────────────────────────────────────────────────────
+const AQUA = "#12f2ff", RED = "#ff204b";
+const ROW_Y = (i: number) => 236 + i * 78;
+const UNDER = ROW_Y(RESUME_ITEMS.length);
 
-const panelBg    = "linear-gradient(180deg, rgba(15,28,105,0.96) 0%, rgba(8,16,68,0.97) 100%)";
-const panelClip  = "polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%)";
-const rowClip    = "polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%)";
-
-// ── COMPONENT ─────────────────────────────────────────────────────────────────
+const SCENE: HeroScene = {
+  intro: "SYSTEMCONFIG", loop: "SYSTEMCONFIGLOOP", shadow: [26, 34],
+  boardFrom: [-700, 0], boardFrames: 12,
+  board: ctx => {
+    poly(ctx, "#fff", [[-900, 845], [2900, 845], [2900, 1600], [-900, 1600]]);
+    poly(ctx, "#fff", [[1845, 0], [1945, -400], [2900, -400], [2900, 90], [1812, 92]]);
+    poly(ctx, "rgba(22,29,68,0.97)", [[-900, -400], [655, -400], [1290, 235], [1290, 420], [1060, 845], [50, 845], [-900, -105]]);
+    heading(ctx, "CURRÍCULUM", { x: 0, y: 1057, size: 296, width: 1110, color: "#b3b3b3" });
+  },
+};
 
 export default function Resume() {
-
   const [active, setActive]     = useState(0);
-  const [mounted, setMounted]   = useState(false);
-  const [expanded, setExpanded] = useState(false); // Enter/→ shows full detail
+  const [expanded, setExpanded] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
 
+  const item = RESUME_ITEMS[active], summary = SUMMARY_PANELS[active], full = EXPANDED_PANELS[active];
+
+  const move = (to: number) => {
+    const next = (to + RESUME_ITEMS.length) % RESUME_ITEMS.length;
+    if (next !== active) { setActive(next); playSfx(SFX.move); }
+  };
+  const open  = () => { setExpanded(true); playSfx(SFX.select); };
+  const close = () => { setExpanded(false); playSfx(SFX.close); };
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (expanded) {
+      if (e.key === "ArrowDown") body.current?.scrollBy({ top: 120, behavior: "smooth" });
+      if (e.key === "ArrowUp")   body.current?.scrollBy({ top: -120, behavior: "smooth" });
+      if (e.key === "ArrowLeft" || e.key === "Backspace") close();
+      return;
+    }
+    if (e.key === "ArrowDown") move(active + 1);
+    if (e.key === "ArrowUp")   move(active - 1);
+    if (e.key === "Enter" || e.key === "ArrowRight") open();
+  });
   useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 80);
-    return () => clearTimeout(t);
+    const handler = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
   }, []);
-
-  useEffect(() => {
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowUp")    { setActive(i => Math.max(0, i - 1)); setExpanded(false); }
-      if (e.key === "ArrowDown")  { setActive(i => Math.min(ITEMS.length - 1, i + 1)); setExpanded(false); }
-      if (e.key === "ArrowRight" || e.key === "Enter") setExpanded(true);
-      if (e.key === "ArrowLeft")  setExpanded(false);
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-
-  }, []);
-
-  const summary  = SUMMARY_PANELS[active];
-  const detail   = EXPANDED_PANELS[active];
 
   return (
-    <div className="absolute inset-0 overflow-hidden" id="resume-screen">
+    <Camp water="ajustes" colors={["#1557ee", "#081a86", "#02031f"]} hero={SCENE}>
 
-      {/* BG VIDEO */}
-      <video autoPlay loop muted playsInline className="absolute inset-0 w-full h-full object-cover">
-        <source src="/videos/skills.mp4" type="video/mp4" />
-      </video>
+      {/* Help line */}
+      <motion.div initial={{ y: -140 }} animate={{ y: 0 }} transition={frames(8, 6)} style={{ position: "absolute", left: 110, top: 56, display: "flex", alignItems: "center", gap: 6 }}>
+        <Piece id="comun/0193" w={124} h={32} color={AQUA} />
+        <Txt size={40} color={AQUA}>{expanded ? full?.title : summary?.title ?? item.title}</Txt>
+      </motion.div>
 
-      {/* ENTRY MASK */}
-      <div style={{
-        position: "absolute", inset: 0, zIndex: 9, overflow: "hidden",
-        background: "#0047FF",
-        clipPath: "circle(0 at 50% 50%)",
-        animation: "resume-entry-reveal 1.2s cubic-bezier(0.16,1,0.3,1) forwards",
-        pointerEvents: "none",
-      }}>
-        <video autoPlay loop muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}>
-          <source src="/videos/skills.mp4" type="video/mp4" />
-        </video>
-      </div>
-
-      <style>{`
-        @keyframes resume-entry-reveal {
-          from { clip-path: circle(0 at 50% 50%); }
-          to   { clip-path: circle(150vmax at 50% 50%); }
-        }
-      `}</style>
-
-      {/* ── CARD LIST ── */}
-      <div style={{
-        position: "absolute", top: "9vh", left: "2.8vw",
-        width: "min(47vw, 720px)", display: "flex", flexDirection: "column", gap: 10,
-        zIndex: 10, transform: "scale(0.9)", transformOrigin: "top left",
-      }}>
-
-        <div style={{
-          fontFamily: "'Anton', sans-serif", fontSize: 92, lineHeight: 0.9,
-          color: "#f6fbff", letterSpacing: 2, margin: "0 0 6px 12px",
-          opacity: mounted ? 1 : 0, transform: mounted ? "translateX(0)" : "translateX(-24px)",
-          transition: "opacity 0.35s ease, transform 0.35s ease",
-        }}>LISTA</div>
-
-        {ITEMS.map((item, index) => {
-          const isActive = active === index;
-          return (
-            <div
-              key={item.id}
-              onMouseEnter={() => { setActive(index); setExpanded(false); }}
-              onClick={() => { setActive(index); setExpanded(v => index === active ? !v : false); }}
-              style={{
-                position: "relative", cursor: "pointer",
-                opacity: mounted ? 1 : 0,
-                transform: mounted ? "translateX(0)" : "translateX(-48px)",
-                transition: `opacity 0.4s ease ${index * 55}ms, transform 0.4s cubic-bezier(0.22,1,0.36,1) ${index * 55}ms`,
-              }}
-            >
-              <div style={{
-                position: "relative", height: 112,
-                background: isActive ? "#ffffff" : "#10185f",
-                clipPath: "polygon(0 0, 97% 0, 100% 100%, 3% 100%)",
-                boxShadow: isActive ? "10px 8px 0 #d63232" : "0 8px 0 rgba(5,13,59,0.85)",
-                transform: isActive ? "translateX(6px)" : "translateX(0)",
-                transition: "transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease",
-                overflow: "visible",
-              }}>
-                {/* BADGE */}
-                <div style={{
-                  position: "absolute", top: 10, left: -10, width: 56, height: 70,
-                  background: isActive ? "#000" : "#0b113d",
-                  border: `3px solid ${isActive ? "#000" : "#9cf7ff"}`,
-                  clipPath: "polygon(14% 0, 100% 0, 84% 100%, 0 100%)",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  transform: "rotate(-8deg)", boxShadow: "0 4px 0 rgba(0,0,0,0.28)", zIndex: 2,
-                }}>
-                  <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 36, color: "#d2fdff", letterSpacing: 1, transform: "rotate(8deg)", display: "block" }}>{item.badge}</span>
-                </div>
-                {/* INNER */}
-                <div style={{ position: "absolute", inset: 0, padding: "14px 22px 14px 62px", display: "flex", alignItems: "flex-start", justifyContent: "space-between", zIndex: 1 }}>
-                  <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 56, lineHeight: 0.9, letterSpacing: 1, color: isActive ? "#000" : "#a5f6ff", transition: "color 0.22s ease" }}>{item.title}</div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 2, flexShrink: 0 }}>
-                    <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, letterSpacing: 2, color: isActive ? "#000" : "#9ffbff", transition: "color 0.22s ease" }}>RANGO</div>
-                    <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 70, lineHeight: 0.82, color: isActive ? "#000" : "#9ffbff", transition: "color 0.22s ease" }}>{item.rank}</div>
-                  </div>
-                </div>
-                {/* SUBTITLE */}
-                <div style={{
-                  position: "absolute", left: 64, right: 14, bottom: 12, height: 34,
-                  background: isActive ? "#000" : "#85f4ff",
-                  clipPath: "polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%)",
-                  display: "flex", alignItems: "center", padding: "0 18px", zIndex: 1,
-                }}>
-                  <span style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 28, lineHeight: 1, letterSpacing: 1, color: isActive ? "#fff" : "#041238" }}>{item.subtitle}</span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-      </div>
-
-      {/* ── RIGHT PANEL ── */}
       <AnimatePresence mode="wait">
         {!expanded ? (
+          <motion.div key="list" exit={{ x: -900 }} transition={frames(6)} style={{ position: "absolute", inset: 0 }}>
+            <Cursor x={-20} y={ROW_Y(active) - 37} w={709} h={76} red={RED} dx={5} dy={-8} />
+            {RESUME_ITEMS.map((r, i) => (
+              <motion.div
+                key={r.id}
+                initial={{ x: -700 }} animate={{ x: 0 }} transition={LIST_IN(i)}
+                onMouseEnter={() => move(i)} onClick={open}
+                style={{ position: "absolute", left: 0, top: ROW_Y(i) - 38, width: 690, height: 76, cursor: "pointer" }}
+              >
+                <Txt size={44} color={i === active ? "#000" : AQUA} align="right" style={{ position: "absolute", right: 120, top: 12 }}>
+                  {r.title.charAt(0) + r.title.slice(1).toLowerCase()}
+                </Txt>
+                {r.subtitle && r.subtitle !== "—" && (
+                  <Txt size={32} color={AQUA} style={{ position: "absolute", left: 714, top: 20, opacity: i === active ? 1 : 0.6 }}>{r.subtitle}</Txt>
+                )}
+              </motion.div>
+            ))}
 
-          // ── SUMMARY VIEW ──
-          <motion.div
-            key={`summary-${active}`}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 30 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              position: "absolute", top: "9.5vh", right: "4.5vw",
-              width: "min(39vw, 620px)", minHeight: "74vh", zIndex: 10,
-              padding: "22px 24px 24px 24px",
-              background: panelBg, clipPath: panelClip,
-              boxShadow: "inset 0 0 0 1px rgba(133,244,255,0.16), 16px 16px 0 rgba(0,6,30,0.55)",
-            }}
-          >
-            {/* TOP BAR */}
-            <div style={{
-              display: "grid", gridTemplateColumns: "70px 1fr auto",
-              alignItems: "center", gap: 14, minHeight: 92, padding: "0 18px",
-              background: "linear-gradient(90deg, #8ef5ff 0%, #d3fdff 100%)",
-              clipPath: "polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%)",
-              color: "#08153f", boxShadow: "10px 0 0 rgba(255,94,136,0.88)",
-            }}>
-              <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 46, lineHeight: 1 }}>{summary.index}</div>
-              <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 42, lineHeight: 0.92, letterSpacing: 1 }}>{summary.title}</div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 42, letterSpacing: 2 }}>{summary.progress}</div>
-            </div>
-
-            {/* ROWS */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 18 }}>
-              {summary.rows.map(row => (
-                <div key={row.index} style={{
-                  display: "grid", gridTemplateColumns: "50px 1fr auto",
-                  alignItems: "center", gap: 14, minHeight: 56, padding: "0 14px",
-                  background: "rgba(8,18,72,0.96)", clipPath: rowClip,
-                  boxShadow: "inset 0 0 0 1px rgba(140,239,255,0.12)",
-                }}>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 22, letterSpacing: 1, color: "#94f4ff" }}>{row.index}</div>
-                  <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 22, lineHeight: 1.1, color: "#f2fcff" }}>{row.title}</div>
-                  <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 18, color: "#06133b", background: "#8df6ff", padding: "5px 10px", clipPath: "polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%)", whiteSpace: "nowrap" }}>{row.status}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* BOTTOM */}
-            <div style={{ marginTop: 22, padding: 18, background: "rgba(5,13,57,0.97)", clipPath: "polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%)" }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 30, letterSpacing: 2, color: "#91f5ff", marginBottom: 14 }}>{summary.bottom.title}</div>
-              {summary.bottom.bullets.map((b, i) => (
-                <div key={i} style={{ fontFamily: "'Anton', sans-serif", fontSize: 19, lineHeight: 1.2, color: "#edfaff", marginBottom: 8 }}>{b}</div>
-              ))}
-            </div>
-
-            {/* EXPAND HINT */}
-            <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 13, letterSpacing: 2, color: "rgba(133,244,255,0.5)", display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ border: "1px solid rgba(133,244,255,0.3)", borderRadius: 3, padding: "1px 6px", fontSize: 11 }}>→</span>
-                <span>DETALLE</span>
-              </div>
-            </div>
-
-          </motion.div>
-
-        ) : (
-
-          // ── EXPANDED VIEW ──
-          <motion.div
-            key={`expanded-${active}`}
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 30 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              position: "absolute", top: "9.5vh", right: "4.5vw",
-              width: "min(39vw, 620px)", maxHeight: "82vh", zIndex: 10,
-              padding: "22px 24px 24px 24px",
-              background: panelBg, clipPath: panelClip,
-              boxShadow: "inset 0 0 0 1px rgba(133,244,255,0.16), 16px 16px 0 rgba(0,6,30,0.55)",
-              overflowY: "auto",
-            }}
-          >
-            {/* TOP BAR */}
-            <div style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between",
-              minHeight: 72, padding: "0 18px", marginBottom: 0,
-              background: "linear-gradient(90deg, #8ef5ff 0%, #d3fdff 100%)",
-              clipPath: "polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%)",
-              color: "#08153f", boxShadow: "10px 0 0 rgba(255,94,136,0.88)",
-            }}>
-              <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 32, lineHeight: 1, letterSpacing: 1 }}>{detail.title}</div>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 13, letterSpacing: 2, opacity: 0.6, cursor: "pointer" }} onClick={() => setExpanded(false)}>← VOLVER</div>
-            </div>
-
-            {/* SECTIONS */}
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
-              {detail.sections.map((section, si) => (
-                <div key={si} style={{
-                  padding: 16, background: "rgba(8,18,72,0.96)",
-                  clipPath: rowClip,
-                  boxShadow: "inset 0 0 0 1px rgba(140,239,255,0.12)",
-                }}>
-                  {/* SECTION HEADING */}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 10 }}>
-                    <div style={{ fontFamily: "'Anton', sans-serif", fontSize: 22, color: "#8df6ff", letterSpacing: 1 }}>{section.heading}</div>
-                    {section.date && (
-                      <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 14, color: "rgba(133,244,255,0.5)", letterSpacing: 1, flexShrink: 0, marginLeft: 8 }}>{section.date}</div>
-                    )}
-                  </div>
-                  {/* BULLETS */}
-                  {section.bullets.map((b, bi) => (
-                    <div key={bi} style={{
-                      fontFamily: "'Montserrat', sans-serif", fontWeight: 300,
-                      fontSize: 13, lineHeight: 1.5, color: "#cde8ff",
-                      marginBottom: 6, paddingLeft: 12,
-                      borderLeft: "2px solid rgba(133,244,255,0.25)",
-                    }}>{b}</div>
+            {/* Summary of the chosen one */}
+            {summary && (
+              <motion.div key={active} initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} transition={frames(8, 3)}>
+                <div style={{ position: "absolute", left: 60, top: UNDER - 12, width: 920, height: 3, background: "rgba(18,242,255,0.45)" }} />
+                <Txt size={32} color={AQUA} align="right" style={{ position: "absolute", right: 940, top: UNDER - 56 }}>{summary.progress}</Txt>
+                <div style={{ position: "absolute", left: 80, top: UNDER + 12, width: 430 }}>
+                  {summary.rows.map(r => (
+                    <div key={r.index} style={{ display: "flex", justifyContent: "space-between", height: 56 }}>
+                      <Txt size={34} color="#fff">{r.index}&ensp;{r.title}</Txt>
+                      <Txt size={34} color={AQUA} align="right">{r.status}</Txt>
+                    </div>
                   ))}
                 </div>
-              ))}
-            </div>
-
-            {/* COLLAPSE HINT */}
-            <div style={{ marginTop: 14, display: "flex", justifyContent: "flex-end" }}>
-              <div style={{ fontFamily: "'Bebas Neue', sans-serif", fontSize: 13, letterSpacing: 2, color: "rgba(133,244,255,0.5)", display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ border: "1px solid rgba(133,244,255,0.3)", borderRadius: 3, padding: "1px 6px", fontSize: 11 }}>←</span>
-                <span>RESUMEN</span>
-              </div>
-            </div>
-
+                <div style={{ position: "absolute", left: 610, top: UNDER + 12, width: 385, maxHeight: 270, overflow: "hidden" }}>
+                  <Par size={34} color={AQUA} width={380}>{summary.bottom.title}</Par>
+                  {summary.bottom.bullets.map((b, i) => <Par key={i} size={30} color="#fff" width={380} style={{ marginTop: 8 }}>{b}</Par>)}
+                </div>
+              </motion.div>
+            )}
           </motion.div>
-
+        ) : (
+          <motion.div
+            key="full" ref={body}
+            initial={{ x: -900 }} animate={{ x: 0 }} exit={{ x: -900 }} transition={frames(8)}
+            style={{ position: "absolute", left: 110, top: 140, width: 880, height: 690, overflowY: "auto", scrollbarWidth: "none" }}
+          >
+            {full?.sections.map((s, i) => (
+              <div key={i} style={{ marginBottom: 34 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fff", borderRadius: 8, padding: "8px 24px", margin: "10px 10px 14px 0", boxShadow: `6px -7px 0 ${RED}` }}>
+                  <Txt size={40} color="#000">{s.heading}</Txt>
+                  <Txt size={32} color="#161d44" align="right">{s.date}</Txt>
+                </div>
+                {s.bullets.map((b, j) => (
+                  <div key={j} style={{ display: "flex", margin: "0 0 8px 24px" }}>
+                    <div style={{ width: 14, height: 14, borderRadius: 7, background: AQUA, margin: "15px 18px 0 0", flexShrink: 0 }} />
+                    <Par size={36} color="#fff" width={790}>{b}</Par>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </motion.div>
         )}
       </AnimatePresence>
 
-      {/* FOOTER HINTS */}
-      <div style={{
-        position: "absolute", bottom: 20, right: 28,
-        display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 5,
-        fontFamily: "'Bebas Neue', sans-serif", zIndex: 20, pointerEvents: "none",
-        opacity: mounted ? 1 : 0, transition: "opacity 0.4s ease 0.6s",
-      }}>
-        {(expanded
-          ? [["←", "RESUMEN"], ["ESC", "VOLVER"]]
-          : [["↑↓", "ELEGIR"], ["→", "DETALLE"], ["ESC", "VOLVER"]]
-        ).map(([key, label]) => (
-          <div key={key} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, letterSpacing: 2, color: "rgba(255,255,255,0.22)" }}>
-            <span style={{ border: "1px solid rgba(255,255,255,0.15)", borderRadius: 3, padding: "1px 6px", fontSize: 11 }}>{key}</span>
-            <span>{label}</span>
-          </div>
-        ))}
-      </div>
-
-    </div>
+      <Guide
+        text={expanded ? "Detalle completo" : "¿Qué querés ver?"}
+        keys={expanded ? [["↑↓", "Desplazar"], ["←", "Lista", close], ["ESC", "Volver"]] : [["↵", "Confirmar", open], ["ESC", "Volver"]]}
+      />
+    </Camp>
   );
 }

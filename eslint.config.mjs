@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Archivos del juego y visor, generados por scripts/*.mjs.
+    "public/p3r/**",
   ]),
 ]);
 

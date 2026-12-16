@@ -7,6 +7,17 @@
   font-style: normal;
 }
 
+/* The game's own fonts (local copies, see README) */
+@font-face {
+  font-family: "Skip";
+  src: url("/p3r/fuentes/Skip.otf") format("opentype");
+}
+
+@font-face {
+  font-family: "Amrys";
+  src: url("/p3r/fuentes/Amrys.otf") format("opentype");
+}
+
 html,
 body {
   width: 100%;

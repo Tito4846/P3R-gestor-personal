@@ -35,6 +35,58 @@ npm run start
 - `data/original-content.ts`: copia del contenido original de la plantilla, solo como referencia (la web no lo usa).
 - `public/`: imágenes, vídeos, música, efectos de sonido y fuentes.
 
+## Archivos del juego
+
+Los números del calendario, la luz del agua y los retratos de MENSAJES salen de tu
+exportación de FModel y viven en `public/p3r` (no se suben a git). Para regenerarlos:
+
+```
+node scripts/importar-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+Para ver todas las piezas de los menús (Sistema, Ajustes, Calendario, Vínculo social,
+Habilidad y Misión) con sus colores, tiempos y fuentes:
+
+```
+node scripts/pantallas-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+y después abrir http://localhost:3000/p3r/catalogo.html
+
+Para armar al protagonista 3D de los menús (en FModel, exportar la carpeta
+`Characters/Player/PC0051`, modelos en glTF y animaciones en ActorX, y la carta
+`Props/Pp2001`, todo en ActorX):
+
+```
+node scripts/personaje-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+y abrir http://localhost:3000/p3r/personaje.html
+
+Y para la explosión de agua y los números del dinero del menú principal:
+
+```
+node scripts/menu-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+Con esos pasos hechos, el menú y los apartados quedan como en el juego:
+
+| Apartado | Pantalla del juego | Archivo |
+| --- | --- | --- |
+| Menú principal | Menú (protagonista en 3D) | `components/Menu.tsx`, `MainMenu.tsx`, `MenuBackdrop.tsx` (dinero: `WALLET` en `data/portfolio.ts`) |
+| Sobre mí | Habilidad | `components/About.tsx` |
+| Currículum | Ajustes | `components/Resume.tsx` |
+| GitHub | Equipar | `components/Github.tsx` |
+| Redes | Vínculo social | `components/Socials.tsx` |
+| Calendario | Calendario | `components/Calendar.tsx` |
+| Proyectos | Misión | `components/Projects.tsx` |
+
+Lo común está en `components/camp.tsx` (agua, cursores, textos) y
+`components/heroEngine.ts` (el personaje 3D).
+
+Los tiempos del juego están en cuadros. La velocidad general se cambia con `FPS` en
+`components/p3r.tsx` (más alto = más rápido).
+
 ## Conectar Gmail (sección MENSAJES)
 
 La sección MENSAJES puede mostrar tu bandeja de entrada real de Gmail (tecla **G**).

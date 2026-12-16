@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Catálogo P3R</title>
+<style>
+  @font-face { font-family: Skip; src: url(fuentes/Skip.otf); }
+  @font-face { font-family: Amrys; src: url(fuentes/Amrys.otf); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #161d44; color: #fff; font: 15px/1.45 system-ui, sans-serif; }
+  nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 24px; background: #080543; }
+  nav button { border: 0; padding: 8px 16px; font: 17px Skip; background: none; color: #69fbfa; cursor: pointer; }
+  nav button[aria-pressed=true] { background: #fff; color: #000; box-shadow: 4px -4px 0 #ff204b; }
+  main { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  h2 { font: 24px Skip; color: #69fbfa; margin-bottom: 10px; }
+  canvas { width: min(100%, 720px); aspect-ratio: 16/9; background: linear-gradient(#1287e8, #0215ac); display: block; }
+  .colores, .piezas { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .colores div { width: 130px; font-size: 13px; }
+  .colores i { display: block; height: 48px; border: 1px solid #fff4; margin-bottom: 4px; }
+  figure { background: #3a49a8; padding: 8px; max-width: 100%; }
+  figure img { display: block; max-width: min(100%, 420px); max-height: 180px; }
+  figcaption { font-size: 12px; opacity: .75; margin-top: 6px; }
+  table { border-collapse: collapse; font-size: 13px; } td, th { text-align: left; padding: 3px 18px 3px 0; border-bottom: 1px solid #fff2; vertical-align: top; }
+  .tabla { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  .skip { font: 40px Skip; display: inline-block; transform: scaleX(.85); transform-origin: left; white-space: nowrap; }
+</style>
+<a href="personaje.html" style="display:block;padding:10px 40px;background:#080543;color:#ffee33">Ver al protagonista en 3D con sus animaciones</a>
+<nav></nav><main></main>
+<script>
+const { catalogo, extras } = /*DATOS*/null;
+const NOMBRES = { sistema: "Sistema", ajustes: "Ajustes", calendario: "Calendario", vinculo: "Vínculo social", habilidad: "Habilidad", mision: "Misión", comun: "Común y fuentes" };
+const main = document.querySelector("main"), nav = document.querySelector("nav");
+let reloj, turno = 0;
+
+const seccion = (titulo, html) => html ? `<section><h2>${titulo}</h2>${html}</section>` : "";
+const figuras = lista => `<div class="piezas">${lista.map(([src, pie]) => `<figure><img loading="lazy" src="pantallas/${src}" alt=""><figcaption>${pie}</figcaption></figure>`).join("")}</div>`;
+const texto = v => typeof v === "object" ? Object.entries(v).map(([a, b]) => `${a}: ${typeof b === "object" ? JSON.stringify(b) : b}`).join(" · ") : v;
+const tabla = o => Object.keys(o ?? {}).length ? `<div class="tabla"><table>${Object.entries(o).map(([k, v]) => `<tr><td>${k}<td>${texto(v)}`).join("")}</table></div>` : "";
+
+async function agua(id) {
+  const mio = ++turno; clearInterval(reloj);
+  const buf = await (await fetch(`pantallas/${id}/agua.bin`)).arrayBuffer();
+  if (mio !== turno) return;
+  const v = new DataView(buf), formas = [];
+  for (let o = 0; o < buf.byteLength;) {
+    const nv = v.getUint32(o, true), ni = v.getUint32(o + 4, true);
+    const p = new Int16Array(buf, o + 8, nv * 2), x = new Uint16Array(buf, o + 8 + nv * 4, ni), f = new Path2D();
+    for (let i = 0; i < ni; i += 3) {
+      let [a, b, c] = [x[i] * 2, x[i + 1] * 2, x[i + 2] * 2];
+      if ((p[b] - p[a]) * (p[c + 1] - p[a + 1]) < (p[b + 1] - p[a + 1]) * (p[c] - p[a])) [b, c] = [c, b];
+      f.moveTo(p[a] / 10, p[a + 1] / 10); f.lineTo(p[b] / 10, p[b + 1] / 10); f.lineTo(p[c] / 10, p[c + 1] / 10);
+    }
+    formas.push(f); o += 8 + nv * 4 + (ni + ni % 2) * 2;
+  }
+  const c = main.querySelector("canvas").getContext("2d"); let n = 0;
+  const dibujar = () => {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 1920, 1080); c.setTransform(1, 0, 0, 1, 960, 540);
+    c.fillStyle = "rgba(0,212,241,.35)"; c.fill(formas[30 + n]); c.fillStyle = "rgba(211,255,255,.4)"; c.fill(formas[n]); n = (n + 1) % 30;
+  };
+  dibujar(); reloj = setInterval(dibujar, 5000 / 30);
+}
+
+function ver(id) {
+  const { piezas, datos } = catalogo[id];
+  [...nav.children].forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+  main.innerHTML =
+    (id === "comun" ? seccion("Fuentes", `<p class="skip">Crea una Persona con Disparo torrencial.</p><p>FOT-Skip Pro E, al 85 % de ancho: listas y descripciones</p><br><p style="font:40px Amrys">Amrys Medium 0123456789</p>`) : "") +
+    seccion("Colores", Object.keys(datos.colores).length && `<div class="colores">${Object.entries(datos.colores).map(([n, c]) => `<div><i style="background:${c}"></i>${n}<br>${c}</div>`).join("")}</div>`) +
+    seccion("Luz del agua", `<canvas width="1920" height="1080"></canvas>`) +
+    seccion("Tiempos (en cuadros)", tabla(datos.tiempos)) +
+    seccion(`Piezas (${piezas.length})`, figuras(piezas.map(([n, w, h]) => [`${id}/${n}`, `${n} · ${w}×${h}`]))) +
+    (id === "vinculo" ? seccion("Nombres de arcano (subida de rango)", figuras(extras.arcanos.map(f => [f, f.split("/").pop()]))) + seccion("Personajes", figuras(extras.personas.map(f => [f, f.split("/").pop()]))) : "") +
+    (id === "comun" ? seccion("Ayudas de teclas", figuras(extras.teclas.map(f => [f, f.split("/").pop()]))) : "") +
+    seccion("Posiciones", tabla(datos.posiciones)) + seccion("Triángulos del cursor", tabla(datos.cursor));
+  scrollTo(0, 0); agua(id);
+}
+for (const id in catalogo) { const b = document.createElement("button"); b.textContent = NOMBRES[id]; b.dataset.id = id; b.onclick = () => ver(id); nav.append(b); }
+ver("sistema");
+</script>
+</html>

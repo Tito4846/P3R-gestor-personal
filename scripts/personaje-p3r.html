@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Protagonista P3R</title>
+<style>
+  @font-face { font-family: Skip; src: url(fuentes/Skip.otf); }
+  * { box-sizing: border-box; margin: 0; }
+  body { height: 100vh; display: grid; grid-template-columns: 250px minmax(0, 1fr); background: linear-gradient(#35d8fb, #1287e8 30%, #0215ac); color: #fff; font: 15px system-ui, sans-serif; }
+  nav { background: #080543; padding: 14px 0; overflow-y: auto; }
+  nav button { display: block; width: 100%; text-align: left; border: 0; padding: 7px 18px; font: 17px Skip; background: none; color: #69fbfa; cursor: pointer; }
+  nav button[aria-pressed=true] { background: #fff; color: #000; box-shadow: inset -5px 0 0 #ff204b; }
+  nav small { opacity: .6; }
+  label { display: block; padding: 10px 18px 14px; }
+  #vista { display: grid; place-items: center; min-width: 0; }
+  canvas { display: block; }
+</style>
+<nav><label><input type="checkbox" id="girar"> Girar la cámara a mano</label></nav>
+<div id="vista"></div>
+<script type="importmap">{ "imports": { "three": "./personaje/three/build/three.module.js" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "./personaje/three/jsm/loaders/GLTFLoader.js";
+import { OrbitControls } from "./personaje/three/jsm/controls/OrbitControls.js";
+
+const vista = document.querySelector("#vista");
+const render = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+render.setPixelRatio(devicePixelRatio);
+vista.append(render.domElement);
+const escena = new THREE.Scene();
+// Las animaciones ya traen al personaje ubicado respecto de una cámara en el origen.
+const camara = new THREE.PerspectiveCamera(21.5 /* 37.35° de ancho, como el juego */, 16 / 9, 0.01, 50);
+const orbita = new OrbitControls(camara, render.domElement);
+orbita.enabled = false;
+
+function medir() {
+  const w = Math.min(vista.clientWidth, innerHeight * 16 / 9);
+  render.setSize(w, w * 9 / 16);
+}
+addEventListener("resize", medir);
+medir();
+
+const textura = (n) => {
+  const t = new THREE.TextureLoader().load(`personaje/${n}.png`);
+  t.flipY = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+};
+const tex = { C002: textura("cuerpo"), F000: textura("cara"), E000: textura("ojos") };
+
+// Sombreado plano de dos tonos, con los colores de los materiales del juego.
+const OSCURO = ["#0b0d3a", "#05062a"];
+function material(nombre) {
+  const [, parte] = nombre.match(/_(C002|F000|H000)_/) || [];
+  let luz = "#ffffff", sombra = "#9bf6ff", mapa = tex[parte] || null, lado = THREE.DoubleSide;
+  if (nombre.includes("CaEy")) mapa = tex.E000;
+  if (parte === "H000") [luz, sombra, mapa] = nombre.includes("CaBa") ? ["#00e7f8", "#00e7f8", null] : [...OSCURO, null];
+  else if (nombre.includes("CaRt")) [luz, sombra, mapa] = [...OSCURO, null];
+  const relleno = { "02": "#5bbcff", "03": "#9dacc7", "04": "#444444", "05": "#0961b5", "06": "#bcc4d2" }[(nombre.match(/C002_(0[2-6])_/) || [])[1]];
+  if (relleno) [luz, sombra, mapa] = [relleno, relleno, null];
+  if (nombre.includes("OlOp")) { [luz, sombra, mapa] = ["#0b0d3a", "#0b0d3a", null]; lado = THREE.FrontSide; }
+  return new THREE.ShaderMaterial({
+    side: lado,
+    uniforms: { luz: { value: new THREE.Color(luz) }, sombra: { value: new THREE.Color(sombra) }, mapa: { value: mapa }, conMapa: { value: !!mapa } },
+    vertexShader: `
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying vec3 vN; varying vec2 vUv;
+      void main() {
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <defaultnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        #include <project_vertex>
+        vN = transformedNormal; vUv = uv;
+      }`,
+    fragmentShader: `
+      uniform vec3 luz, sombra; uniform sampler2D mapa; uniform bool conMapa;
+      varying vec3 vN; varying vec2 vUv;
+      void main() {
+        float d = dot(normalize(vN), normalize(vec3(-0.5, 0.45, 0.75)));
+        vec3 c = mix(sombra, luz, step(0.15, d));
+        if (conMapa) c *= texture2D(mapa, vUv).rgb;
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+const { scene, animations } = await new GLTFLoader().loadAsync("personaje/protagonista.glb");
+const hechos = {};
+scene.traverse((o) => {
+  if (!o.isMesh) return;
+  o.frustumCulled = false;
+  o.material = hechos[o.material.name] ??= material(o.material.name);
+});
+escena.add(scene);
+
+const mezcla = new THREE.AnimationMixer(scene);
+const clip = (n) => animations.find((a) => a.name === n);
+// [título, animación de entrada, animación que queda en bucle]
+const PANTALLAS = [
+  ["Menú principal", "CampTopStart", "CampTopLoop"],
+  ["Habilidad", "CampSkillStart", "CampSkillLoop"],
+  ["Objeto", "CampItemStart", "CampItemLoop"],
+  ["Equipo", "Campequip", "CampequipLoop"],
+  ["Equipo: gesto 1", null, "CampequipUni01"],
+  ["Equipo: gesto 2", null, "CampequipUni02"],
+  ["Estadísticas", "CampSTATUSStart", "CampSTATUSLoop"],
+  ["Misión", "CampQUEST", "CampQUESTLoop"],
+  ["Vínculo social", "CommuStart", "CommuLoop"],
+  ["Vínculo: lista", "CommuListStart", "CommuListLoop"],
+  ["Vínculo: volver", "CommuListCancel", "CommuLoop"],
+  ["Sistema", "SYSTEMTOP", "SYSTEMTOPLOOP"],
+  ["Ajustes", "SYSTEMCONFIG", "SYSTEMCONFIGLOOP"],
+  ["Ajustes: música", "SYSTEMCONFIGBGM", "SYSTEMCONFIGBGMLOOP"],
+  ["Ajustes: volver", "SYSTEMCONFIGBGMCancel", "SYSTEMCONFIGLOOP"],
+];
+let siguiente = null;
+function poner(nombre, unaVez) {
+  mezcla.stopAllAction();
+  const a = mezcla.clipAction(clip(nombre));
+  a.setLoop(unaVez ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+  a.clampWhenFinished = unaVez;
+  a.reset().play();
+}
+mezcla.addEventListener("finished", () => siguiente && poner(siguiente, false));
+function abrir(i) {
+  const [, entrada, bucle] = PANTALLAS[i];
+  siguiente = bucle;
+  poner(entrada || bucle, !!entrada);
+  document.querySelectorAll("nav button").forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+  location.replace(`#${i}`);
+}
+PANTALLAS.forEach(([titulo, entrada], i) => {
+  const b = document.createElement("button");
+  b.innerHTML = `${titulo} <small>${entrada ? `${clip(entrada).duration.toFixed(1)} s` : ""}</small>`;
+  b.onclick = () => abrir(i);
+  document.querySelector("nav").append(b);
+});
+document.querySelector("#girar").onchange = (e) => {
+  orbita.enabled = e.target.checked;
+  if (orbita.enabled) {
+    scene.updateMatrixWorld(true);
+    scene.getObjectByName("Jnt_C_Spine_01").getWorldPosition(orbita.target);
+    orbita.update();
+  } else {
+    camara.position.set(0, 0, 0);
+    camara.rotation.set(0, 0, 0);
+  }
+};
+abrir(Math.min(+location.hash.slice(1) || 0, PANTALLAS.length - 1));
+
+const reloj = new THREE.Clock();
+render.setAnimationLoop(() => {
+  mezcla.update(reloj.getDelta());
+  render.render(escena, camara);
+});
+window.visor = { THREE, animations, escena, camara, mezcla, scene, render, abrir };
+</script>
+</html>

@@ -1,170 +1,75 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+// The change between screens: something covers the old one, the new one is put behind, and
+// only when it is ready the cover goes on its way. It all runs on the compositor (Web
+// Animations on `transform`), so it stays smooth while the new screen is being built.
 
-// ── ABOUT / MENU — your original panel slide in/out ──────────────────────────
+import { useEffect, useEffectEvent, useRef } from "react";
+import { F } from "./p3r";
 
-const PANEL_COLORS = [
-  "#0033ff",
-  "#0020ee",
-  "#0010cc",
-  "#0028ff",
-  "#001add",
-];
+export type Variant = "open" | "mail" | "back" | "close" | "disc";
 
-function PanelTransition() {
-  const [phase, setPhase] = useState<"in" | "out">("in");
+// Bands from the first to arrive to the one that ends up covering everything
+const BANDS: Record<Exclude<Variant, "disc">, string[]> = {
+  open:  ["#7ff6ff", "#1a6aff", "#0a1a7a"],
+  mail:  ["#00184c", "#00dff7", "#ffffff"],
+  back:  ["#0a1a7a", "#33d8ff", "#ffffff"],   // ends in white: the menu's splash starts from it
+  close: ["#1a6aff", "#0a1a7a", "#000000"],   // ends in black: START is already behind
+};
+
+const IN = 260, OUT = 320, STAGGER = 45;      // ms
+const DISC = 6 * F * 1000;                    // the calendar's white disc, with the game's timing
+
+export default function Transition({ variant, onCovered, onEnd }: {
+  variant: Variant;
+  onCovered: () => Promise<void>;   // puts the new screen; resolves when it can be seen
+  onEnd: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const covered = useEffectEvent(onCovered);
+  const end = useEffectEvent(onEnd);
 
   useEffect(() => {
-    const t = setTimeout(() => setPhase("out"), 580);
-    return () => clearTimeout(t);
-  }, []);
+    let alive = true;
+    const parts = [...box.current!.children] as HTMLElement[];
+    const from = variant === "back" || variant === "close" ? 1 : -1;   // going back comes from the right
+    const at = (side: number) => `translateX(${side * 102}%) skewX(-14deg)`;
+    const animations: Animation[] = [];
+    const move = (el: HTMLElement, a: string, b: string, options: KeyframeAnimationOptions) => {
+      const animation = el.animate({ transform: [a, b] }, { fill: "both", ...options });
+      animations.push(animation);
+      return animation.finished;
+    };
+
+    const run = async () => {
+      if (variant === "disc") {
+        await move(parts[0], "translate(-50%, -50%) scale(0)", "translate(-50%, -50%) scale(1)", { duration: DISC, easing: "cubic-bezier(0.5, 1, 0.89, 1)" });
+      } else {
+        await Promise.all(parts.map((el, i) =>
+          move(el, at(from), at(0), { duration: IN, delay: i * STAGGER, easing: "cubic-bezier(0.45, 0, 0.25, 1)" })));
+      }
+      if (!alive) return;
+      await covered();
+      if (!alive) return;
+      // The others leave from the top one down, and keep the direction they came with
+      if (variant === "open" || variant === "mail") {
+        await Promise.all(parts.map((el, i) =>
+          move(el, at(0), at(-from), { duration: OUT, delay: (parts.length - 1 - i) * STAGGER, easing: "cubic-bezier(0.5, 0, 0.3, 1)" })));
+      }
+      if (alive) end();
+    };
+    run().catch(() => {});   // cancelled
+
+    return () => { alive = false; animations.forEach(a => a.cancel()); };
+  }, [variant]);
 
   return (
-    <div
-      style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "row" }}
-    >
-      {PANEL_COLORS.map((color, i) => (
-        <motion.div
-          key={`${phase}-${i}`}
-          initial={{ y: phase === "in" ? "-100%" : "0%" }}
-          animate={{ y: phase === "in" ? "0%" : "100%" }}
-          transition={{
-            duration: 0.38,
-            delay: i * 0.045,
-            ease: phase === "in" ? [0.22, 1, 0.36, 1] : [0.64, 0, 0.78, 0],
-          }}
-          style={{ backgroundColor: color, flex: "1 0 20%", height: "100%" }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ── RESUME — parallelogram cards slide in from left ───────────────────────────
-
-function ResumeTransition() {
-  const cards = [
-    { top: "14vh", color: "#0f1760", delay: 0 },
-    { top: "31vh", color: "#7ff6ff", delay: 0.05 },
-    { top: "48vh", color: "#ffffff", delay: 0.1 },
-    { top: "65vh", color: "#0f1760", delay: 0.15 },
-  ];
-
-  return (
-    <>
-      {cards.map((card, i) => (
-        <motion.div
-          key={i}
-          style={{
-            position: "absolute",
-            left: "-6vw",
-            top: card.top,
-            width: "78vw",
-            height: "14vh",
-            background: card.color,
-            zIndex: 10 - i,
-            clipPath: "polygon(0 0, 97% 0, 100% 100%, 3% 100%)",
-            boxShadow: card.color === "#ffffff" ? "10px 0 0 #d63232" : "none",
-          }}
-          initial={{ x: -900, opacity: 1 }}
-          animate={{ x: [-900, 30, 0, 900] }}
-          transition={{
-            duration: 0.6,
-            delay: card.delay,
-            times: [0, 0.48, 0.7, 1],
-            ease: [0.76, 0, 0.24, 1],
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-// ── SOCIALS / GITHUB — skewed vertical stripes from right ─────────────────────
-
-function StripesTransition() {
-  const stripes = [
-    { color: "#00184c", left: "72vw", width: "24vw", delay: 0 },
-    { color: "#00dff7", left: "80vw", width: "14vw", delay: 0.06 },
-    { color: "#ffffff", left: "88vw", width:  "8vw", delay: 0.12 },
-  ];
-
-  return (
-    <>
-      {stripes.map((stripe, i) => (
-        <motion.div
-          key={i}
-          style={{
-            position: "absolute",
-            top: "-6vh",
-            left: stripe.left,
-            width: stripe.width,
-            height: "112vh",
-            background: stripe.color,
-            zIndex: 10 - i,
-            transform: "skewX(-16deg)",
-            transformOrigin: "top",
-          }}
-          initial={{ y: -1200, opacity: 1 }}
-          animate={{ y: [-1200, 0, 0, 1200] }}
-          transition={{
-            duration: 0.56,
-            delay: stripe.delay,
-            times: [0, 0.42, 0.58, 1],
-            ease: [0.76, 0, 0.24, 1],
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-// ── DEFAULT — 3 colored blocks scaleX ────────────────────────────────────────
-
-function DefaultTransition() {
-  const blocks = ["#0d1a3a", "#1a6aff", "#7dd4fc"];
-
-  return (
-    <>
-      {blocks.map((color, i) => (
-        <motion.div
-          key={i}
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: color,
-            zIndex: 10 - i,
-            originX: 0,
-          }}
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: [0, 1, 1, 0] }}
-          transition={{
-            duration: 0.45,
-            delay: i * 0.05,
-            times: [0, 0.4, 0.6, 1],
-            ease: [0.76, 0, 0.24, 1],
-          }}
-        />
-      ))}
-    </>
-  );
-}
-
-// ── MAIN EXPORT ───────────────────────────────────────────────────────────────
-
-interface TransitionProps {
-  variant?: "panel" | "resume" | "stripes" | "default";
-}
-
-export default function Transition({ variant = "panel" }: TransitionProps) {
-  return (
-    <div className="absolute inset-0 z-[999] pointer-events-none overflow-hidden">
-      {variant === "panel"   && <PanelTransition />}
-      {variant === "resume"  && <ResumeTransition />}
-      {variant === "stripes" && <StripesTransition />}
-      {variant === "default" && <DefaultTransition />}
+    <div ref={box} className="absolute inset-0 z-[999] overflow-hidden">
+      {variant === "disc"
+        ? <div style={{ position: "absolute", left: "23vw", top: "28vh", width: "220vmax", height: "220vmax", borderRadius: "50%", background: "#fff", transform: "translate(-50%, -50%) scale(0)", willChange: "transform" }} />
+        : BANDS[variant].map(color => (
+            <div key={color} style={{ position: "absolute", top: 0, bottom: 0, left: "-15vh", right: "-15vh", background: color, transform: "translateX(-300%)", willChange: "transform" }} />
+          ))}
     </div>
   );
 }

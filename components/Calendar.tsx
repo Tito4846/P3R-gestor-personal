@@ -3,16 +3,18 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CALENDAR_EVENTS, type CalendarEvent, type EventKind } from "@/data/portfolio";
-import { FONT, GEO, KeyHint, SFX, moonPhase, playSfx, randomBackground, useStageScale } from "./shared";
+import { CAL, CURVE_UP3, F, Sprite, WaterLight, frames } from "./p3r";
+import { Guide, SKIP, Shards, TabKey, WATER } from "./camp";
+import { FONT, GEO, KeyHint, SFX, moonPhase, playSfx, useStageScale } from "./shared";
 
 // ── CONFIG ────────────────────────────────────────────────────────────────────
 
 const STORE_KEY = "calendario-eventos";
-const NAVY      = "#0a0f5e";
+const NAVY      = "#080543";
 const RED       = "#ff2a3d";
-const CYAN      = "#3ee8ff";
+const CYAN      = "#46e6fe";
 const GOLD      = "#d9a521";
-const PINK      = "#ff3fa3";
+const PINK      = "#f772f7";
 
 const COL_X     = (c: number) => 232 + c * 110;  // centre of each weekday column
 const ROW_Y     = (r: number) => 390 + r * 110;  // centre of each week row
@@ -20,7 +22,6 @@ const CARD_H    = 124;
 const CARD_GAP  = 12;
 const VISIBLE_CARDS = 3;
 
-const WEEK_LABELS = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 const WEEK_SHORT  = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
 
 const KINDS: Record<EventKind, { label: string; from: string; to: string }> = {
@@ -73,48 +74,16 @@ const loadUserEvents = (): CalendarEvent[] => {
 
 // ── SMALL PIECES ──────────────────────────────────────────────────────────────
 
-function Sun({ on }: { on: boolean }) {
-  return (
-    <svg width="58" height="58" viewBox="0 0 58 58" style={{ opacity: on ? 1 : 0.3 }}>
-      <circle cx="29" cy="29" r="12" fill={on ? "#ffd400" : "#fff"} />
-      {Array.from({ length: 8 }, (_, i) => {
-        const a = (i * Math.PI) / 4;
-        return <circle key={i} cx={29 + Math.cos(a) * 22} cy={29 + Math.sin(a) * 22} r="3.4" fill={on ? "#ffd400" : "#fff"} />;
-      })}
-    </svg>
-  );
-}
-
-function Crescent({ on }: { on: boolean }) {
-  return (
-    <svg width="50" height="58" viewBox="0 0 50 58" style={{ opacity: on ? 1 : 0.3 }}>
-      <path d="M34 6 A23 23 0 1 0 44 46 A18 18 0 1 1 34 6 Z" fill={on ? "#9fd8ff" : "#fff"} />
-    </svg>
-  );
-}
-
-function Shards() {
-  const shards = [
-    { x: 1700, y: 600, s: 1.0, r: 20 }, { x: 1530, y: 760, s: 0.7, r: -30 }, { x: 1840, y: 840, s: 0.8, r: 50 },
-    { x: 1460, y: 900, s: 0.5, r: 10 }, { x: 1780, y: 980, s: 0.6, r: -15 }, { x: 1620, y: 520, s: 0.45, r: 70 },
-  ];
-  return (
-    <>
-      {shards.map((sh, i) => (
-        <motion.svg
-          key={i}
-          width="90" height="110" viewBox="0 0 90 110"
-          style={{ position: "absolute", left: sh.x, top: sh.y }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.55, y: [0, -14, 0], rotate: [sh.r, sh.r + 8, sh.r] }}
-          transition={{ opacity: { delay: 0.6 + i * 0.08 }, y: { duration: 5 + i, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 7 + i, repeat: Infinity, ease: "easeInOut" } }}
-        >
-          <polygon points={`${10 * sh.s},${0} ${90 * sh.s},${30 * sh.s} ${50 * sh.s},${110 * sh.s}`} fill="#a9dcff" />
-        </motion.svg>
-      ))}
-    </>
-  );
-}
+// Opening: what appears, after how many frames, and for how long
+// (DT_CampCalendarEditParameterDataTable)
+const IN = {
+  circle: frames(6, 3), year: frames(1, 3), help: frames(3, 3), info: frames(3, 4),
+  month: frames(3, 7), title: frames(3, 7), arrows: frames(3, 9), days: frames(3, 9),
+};
+const BANNER_IN = 9, BANNER_CHANGE = 2;            // delay when opening / when the day changes
+const MONTH_OUT = frames(2), MONTH_IN = frames(2);  // month change
+const CURSOR_MOVE = frames(3);
+const colourFade = { transition: `background ${3 * F}s` };
 
 // ── FORM ──────────────────────────────────────────────────────────────────────
 
@@ -152,15 +121,15 @@ function EventForm({ day, onSave, onCancel }: {
     <motion.div
       initial={{ x: 700, rotate: 3, opacity: 0 }}
       animate={{ x: 0, rotate: -1.5, opacity: 1 }}
-      exit={{ x: 700, rotate: 3, opacity: 0, transition: { duration: 0.2, ease: [0.64, 0, 0.78, 0] } }}
-      transition={{ type: "spring", stiffness: 280, damping: 26 }}
+      exit={{ x: 700, rotate: 3, opacity: 0, transition: frames(2) }}
+      transition={frames(4, 0, CURVE_UP3)}
       // Keep keys inside the form: Esc closes it instead of leaving the screen
       onKeyDown={(e) => {
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
         if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") { e.preventDefault(); save(); }
       }}
-      style={{ position: "absolute", left: 1120, top: 170, width: 760, height: 760, pointerEvents: "all" }}
+      style={{ position: "absolute", left: 1120, top: 150, width: 760, height: 800, pointerEvents: "all" }}
     >
       <div style={{ position: "absolute", inset: 0, transform: "translate(16px, 16px) rotate(1.5deg)", background: PINK }} />
       <div style={{ position: "absolute", inset: 0, background: NAVY, border: "6px solid #fff", padding: "26px 40px", display: "flex", flexDirection: "column", gap: 18 }}>
@@ -228,7 +197,6 @@ export default function Calendar() {
 
   const scale = useStageScale();
 
-  const [background]  = useState(randomBackground);
   const [today]       = useState(() => ymd(new Date()));
   const [cursor, setCursor]         = useState(today);
   const [dir, setDir]               = useState(0);          // -1 / +1 for month slide direction
@@ -237,6 +205,13 @@ export default function Calendar() {
   const [picked, setPicked]         = useState(0);          // selected card in the list
   const [formOpen, setFormOpen]     = useState(false);
   const [confirmId, setConfirmId]   = useState<string | null>(null);
+
+  // After the opening, cards use the (shorter) day-change delay
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOpened(true), 20 * F * 1000);
+    return () => clearTimeout(t);
+  }, []);
 
   const cur   = parse(cursor);
   const year  = cur.getFullYear();
@@ -362,6 +337,10 @@ export default function Calendar() {
     }
   });
 
+  const dayColor = (col: number) => (col === 0 ? RED : col === 6 ? CYAN : "#fff");
+  const cursorIdx = firstWeekday + cur.getDate() - 1;
+  const cursorX = COL_X(cursorIdx % 7), cursorY = ROW_Y(Math.floor(cursorIdx / 7));
+
   const firstCard = Math.max(0, Math.min(picked - VISIBLE_CARDS + 1, dayEvents.length - VISIBLE_CARDS));
   const shownCards = dayEvents.slice(Math.max(0, firstCard), Math.max(0, firstCard) + VISIBLE_CARDS);
 
@@ -374,110 +353,114 @@ export default function Calendar() {
     pointerEvents: "none",
   });
 
-  const outlined = (stroke: string, w = 3) => ({ WebkitTextStroke: `${w}px ${stroke}`, paintOrder: "stroke fill" } as const);
 
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: "linear-gradient(135deg, #ffffff 0%, #eef9ff 55%, #cdeeff 100%)" }}>
+    <div className="absolute inset-0 overflow-clip" style={{ background: "linear-gradient(135deg, #ffffff 0%, #eef9ff 55%, #cdeeff 100%)" }}>
 
       {/* ══ LEFT STAGE: calendar ══ */}
       <div style={{ ...stage("top left"), left: 0, top: "50%", marginTop: -540 * scale }}>
 
-        {/* Big circle with a tinted scene inside */}
-        <motion.div
-          initial={{ scale: 0, rotate: -40 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 120, damping: 20 }}
-          style={{ position: "absolute", left: -500, top: -600, width: 1800, height: 1800, borderRadius: "50%", overflow: "hidden", background: "#0b2bd6" }}
-        >
-          <video key={background} autoPlay loop muted playsInline style={{ position: "absolute", left: 500, top: 600, width: 1920, height: 1080, objectFit: "cover", filter: "grayscale(1)" }}>
-            <source src={background} type="video/mp4" />
-          </video>
-          <div style={{ position: "absolute", inset: 0, mixBlendMode: "multiply", background: "linear-gradient(180deg, #57d2ff 30%, #1a46f0 55%, #08105e 85%)" }} />
-          <div style={{ position: "absolute", inset: 0, opacity: 0.55, background: "linear-gradient(180deg, #3cc4ff 30%, #1638e0 58%, #060c4a 85%)" }} />
-        </motion.div>
+        {/* Water, seen through a round hole in the white page */}
+        <div style={{ position: "absolute", left: 0, top: -600, width: 1400, height: 2280, background: `linear-gradient(${WATER[0]} 26%, ${WATER[1]} 44%, ${WATER[2]} 74%)` }}>
+          <WaterLight src="/p3r/pantallas/calendario/agua.bin" style={{ left: 0, top: 600, width: 1920, height: 1080, maxWidth: "none" }} />
+        </div>
+        <svg width="1920" height="1080" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <defs>
+            <linearGradient id="cal-page" gradientUnits="userSpaceOnUse" x1="210" y1="-210" x2="1710" y2="1290">
+              <stop offset="0" stopColor="#ffffff" /><stop offset="0.55" stopColor="#eef9ff" /><stop offset="1" stopColor="#cdeeff" />
+            </linearGradient>
+          </defs>
+          <motion.circle
+            cx={440} cy={170} fill="none" stroke="url(#cal-page)" strokeWidth={5000}
+            initial={{ r: 2500 }} animate={{ r: 2500 + 915 }} transition={IN.circle}
+          />
+        </svg>
 
         {/* Big month number */}
-        <AnimatePresence initial custom={dir}>
+        <AnimatePresence mode="wait">
           <motion.div
             key={monthKey}
-            custom={dir}
-            variants={{
-              enter: (d: number) => ({ x: d * 520, y: d === 0 ? -220 : 0, rotate: d * 10, opacity: 0 }),
-              center: { x: 0, y: 0, rotate: 0, opacity: 1 },
-              exit:  (d: number) => ({ x: d * -520, rotate: d * -10, opacity: 0 }),
-            }}
-            initial="enter" animate="center" exit="exit"
-            transition={{ type: "spring", stiffness: 260, damping: 28, delay: dir === 0 ? 0.2 : 0 }}
-            style={{
-              position: "absolute", left: 380, width: 520, top: -70, textAlign: "center",
-              fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 440, lineHeight: 1,
-              letterSpacing: month + 1 >= 10 ? -18 : 0, color: NAVY, userSelect: "none",
-            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: dir === 0 ? IN.month : MONTH_IN }}
+            exit={{ opacity: 0, transition: MONTH_OUT }}
+            style={{ position: "absolute", left: 442, top: -18 }}
           >
-            {month + 1}
+            <Sprite rect={CAL.month(month + 1)} scale={1.75} color={NAVY} />
           </motion.div>
         </AnimatePresence>
 
         {/* Title + year */}
         <motion.div
-          initial={{ x: -500 }} animate={{ x: 0 }} transition={{ type: "spring", stiffness: 260, damping: 26, delay: 0.15 }}
-          style={{ position: "absolute", left: -6, top: 10 }}
+          initial={{ x: -500 }} animate={{ x: 0 }} transition={IN.title}
+          style={{ position: "absolute", left: 10, top: 12 }}
         >
-          <div style={{ fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 100, lineHeight: 1, letterSpacing: -6, color: "#fff" }}>
-            CALENDARIO
-          </div>
-          <div style={{ marginTop: 2, textAlign: "right", fontFamily: GEO, fontStyle: "italic", fontWeight: 800, fontSize: 36, letterSpacing: 16, color: "#fff" }}>
-            {String(year).split("").join(" ")}
-          </div>
+          <Sprite rect={CAL.title} color="#fff" />
+        </motion.div>
+        <motion.div
+          key={year}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={IN.year}
+          style={{ position: "absolute", left: 432, top: 88, fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 29, letterSpacing: 5, color: "#fff" }}
+        >
+          {String(year).split("").join(" ")}
         </motion.div>
 
         {/* Previous / next month */}
-        <motion.div
-          initial={{ opacity: 0, x: -80 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}
-          onClick={() => changeMonth(-1)}
-          style={{ position: "absolute", left: 40, top: 140, display: "flex", alignItems: "center", cursor: "pointer", pointerEvents: "all" }}
-        >
-          <span style={{ fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 190, lineHeight: 1, letterSpacing: -6, color: NAVY }}>{prevMonth}</span>
-          <motion.span animate={{ x: [0, -8, 0] }} transition={{ duration: 1.1, repeat: Infinity }} style={{ fontFamily: GEO, fontWeight: 900, fontSize: 80, color: RED, marginLeft: 6, ...outlined("#fff", 3) }}>‹</motion.span>
-          <span style={{ fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 92, color: "#fff", letterSpacing: -4, ...outlined(NAVY, 4) }}>Q</span>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, x: 80 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }}
-          onClick={() => changeMonth(1)}
-          style={{ position: "absolute", left: 810, top: 140, display: "flex", alignItems: "center", cursor: "pointer", pointerEvents: "all" }}
-        >
-          <span style={{ fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 92, color: "#fff", letterSpacing: -4, ...outlined(NAVY, 4) }}>E</span>
-          <motion.span animate={{ x: [0, 8, 0] }} transition={{ duration: 1.1, repeat: Infinity }} style={{ fontFamily: GEO, fontWeight: 900, fontSize: 80, color: RED, marginRight: 6, ...outlined("#fff", 3) }}>›</motion.span>
-          <span style={{ fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 190, lineHeight: 1, letterSpacing: -6, color: NAVY }}>{nextMonth}</span>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={IN.arrows} style={{ pointerEvents: "all" }}>
+          <Sprite rect={CAL.month(prevMonth)} scale={0.8} color={NAVY} style={{ position: "absolute", left: 18, top: 148 }} />
+          <Sprite rect={CAL.month(nextMonth)} scale={0.8} color={NAVY} style={{ position: "absolute", left: 945, top: 148 }} />
+          <TabKey k="Q" side="left" x={120} y={193} onClick={() => changeMonth(-1)} />
+          <TabKey k="E" side="right" x={833} y={193} onClick={() => changeMonth(1)} />
         </motion.div>
 
         {/* Weekday labels */}
-        {WEEK_LABELS.map((w, c) => (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={IN.days}>
+          {WEEK_SHORT.map((w, c) => (
+            <Sprite key={w} rect={CAL.week(c)} scale={0.9} color={dayColor(c)} style={{ position: "absolute", left: COL_X(c) - 58, top: 292 }} />
+          ))}
+        </motion.div>
+
+        {/* Moon and today discs, under the cursor */}
+        <motion.div key={`discs-${monthKey}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={dir === 0 ? IN.days : frames(2, 2)}>
+          {cells.filter(c => isFullMoon(c.day)).map(({ day, col, row }) => (
+            <motion.div
+              key={day} title="Luna llena"
+              animate={{ opacity: [1, 0.45, 1] }} transition={{ duration: 90 * F, repeat: Infinity, ease: "easeInOut" }}
+              style={{
+                position: "absolute", left: COL_X(col) - 48, top: ROW_Y(row) - 48, width: 96, height: 96, borderRadius: "50%",
+                border: "3px solid rgba(255,255,255,0.5)",
+                background: "linear-gradient(135deg, rgba(255,255,255,0.38) 50%, rgba(255,255,255,0.1) 50%)",
+              }}
+            />
+          ))}
+          {cells.filter(c => c.day === today).map(({ day, col, row }) => (
+            <Sprite key={day} rect={CAL.disc} scale={0.94} color={GOLD} style={{ position: "absolute", left: COL_X(col) - 54, top: ROW_Y(row) - 51 }} />
+          ))}
+        </motion.div>
+
+        {/* Cursor: glides between days in 3 frames */}
+        <motion.div
+          initial={{ x: cursorX, y: cursorY, opacity: 0 }}
+          animate={{ x: cursorX, y: cursorY, opacity: 1 }}
+          transition={{ x: CURSOR_MOVE, y: CURSOR_MOVE, opacity: IN.days }}
+          style={{ position: "absolute", left: 0, top: 0 }}
+        >
           <motion.div
-            key={w}
-            initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 + c * 0.03 }}
-            style={{
-              position: "absolute", left: COL_X(c) - 60, width: 120, top: 288, textAlign: "center",
-              fontFamily: FONT, fontWeight: 800, fontSize: 40, letterSpacing: 1,
-              color: c === 0 ? RED : c === 6 ? CYAN : "#fff",
-            }}
+            animate={{ scale: [1, 1.06, 1, 1] }}
+            transition={{ duration: 10 * F, times: [0, 0.4, 0.8, 1], repeat: Infinity }}
+            style={{ position: "absolute", left: -78, top: -62, width: 158, height: 116 }}
           >
-            {w}
+            <Sprite rect={CAL.triangle} scale={0.85} color={PINK} />
           </motion.div>
-        ))}
+          <Sprite rect={CAL.ring} scale={0.94} color={GOLD} style={{ position: "absolute", left: -54, top: -51 }} />
+        </motion.div>
 
         {/* Days */}
-        <AnimatePresence initial custom={dir} mode="popLayout">
+        <AnimatePresence mode="wait">
           <motion.div
             key={monthKey}
-            custom={dir}
-            variants={{
-              enter: (d: number) => ({ x: d * 160, opacity: 0 }),
-              center: { x: 0, opacity: 1 },
-              exit:  (d: number) => ({ x: d * -160, opacity: 0, transition: { duration: 0.16 } }),
-            }}
-            initial="enter" animate="center" exit="exit"
-            transition={{ type: "spring", stiffness: 340, damping: 32 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: dir === 0 ? IN.days : MONTH_IN }}
+            exit={{ opacity: 0, transition: MONTH_OUT }}
             style={{ position: "absolute", inset: 0 }}
           >
             {/* Range lines */}
@@ -488,73 +471,28 @@ export default function Calendar() {
             ))}
 
             {cells.map(({ day, n, col, row }) => {
-              const isToday  = day === today;
               const isCursor = day === cursor;
-              const hasEvent = eventsOn(day).length > 0;
-              const full     = isFullMoon(day);
-              const color    = isToday ? (col === 0 ? RED : "#fff") : col === 0 ? RED : col === 6 ? CYAN : "#fff";
               return (
-                <motion.div
+                <div
                   key={day}
-                  initial={{ opacity: 0, scale: 0.4 }}
-                  animate={{ opacity: day < today && !isCursor ? 0.72 : 1, scale: 1 }}
-                  transition={{ delay: 0.25 + (row + col) * 0.025, type: "spring", stiffness: 420, damping: 24 }}
                   onClick={() => goTo(day)}
                   onDoubleClick={() => { goTo(day, false); openForm(); }}
-                  style={{ position: "absolute", left: COL_X(col) - 55, top: ROW_Y(row) - 55, width: 110, height: 110, cursor: "pointer", pointerEvents: "all" }}
+                  style={{
+                    position: "absolute", left: COL_X(col) - 55, top: ROW_Y(row) - 55, width: 110, height: 110, cursor: "pointer", pointerEvents: "all",
+                    opacity: day < today && !isCursor ? 0.72 : 1,
+                  }}
                 >
-                  {full && (
-                    <div title="Luna llena" style={{
-                      position: "absolute", left: 7, top: 7, width: 96, height: 96, borderRadius: "50%",
-                      border: "3px solid rgba(255,255,255,0.35)",
-                      background: "linear-gradient(135deg, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.06) 50%)",
-                    }} />
+                  {day === today && (
+                    <Sprite rect={CAL.today} scale={0.9} color="#fff" style={{ position: "absolute", left: 2, top: -24 }} />
                   )}
-                  {isToday && (
-                    <motion.div
-                      animate={{ scale: [1, 1.05, 1] }} transition={{ duration: 2.4, repeat: Infinity }}
-                      style={{ position: "absolute", left: 7, top: 7, width: 96, height: 96, borderRadius: "50%", background: `radial-gradient(circle at 40% 35%, #f3c443, ${GOLD} 70%)`, boxShadow: "0 0 18px rgba(217,165,33,0.6)" }}
-                    />
+                  <Sprite
+                    rect={CAL.day(n)} scale={1.2} color={isCursor ? "#111" : dayColor(col)}
+                    style={{ position: "absolute", left: -5, top: 26, ...colourFade }}
+                  />
+                  {eventsOn(day).length > 0 && (
+                    <div style={{ position: "absolute", left: 47, top: 82, width: 16, height: 16, borderRadius: "50%", background: "#fff", boxShadow: "0 0 6px rgba(255,255,255,0.8)" }} />
                   )}
-                  {isCursor && (
-                    <>
-                      <motion.svg
-                        key={`tri-${day}`}
-                        width="150" height="150" viewBox="0 0 150 150"
-                        style={{ position: "absolute", left: -20, top: -20 }}
-                        initial={{ rotate: -120, scale: 0.2, opacity: 0 }}
-                        animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 22 }}
-                      >
-                        <polygon points="10,128 70,20 140,104" fill={PINK} />
-                      </motion.svg>
-                      <motion.div
-                        key={`ring-${day}`}
-                        initial={{ scale: 1.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.2 }}
-                        style={{ position: "absolute", left: 7, top: 7, width: 96, height: 96, borderRadius: "50%", border: `3px solid ${GOLD}` }}
-                      />
-                    </>
-                  )}
-                  {isToday && (
-                    <div style={{ position: "absolute", left: 0, right: 0, top: -30, textAlign: "center", fontFamily: GEO, fontWeight: 800, fontSize: 22, letterSpacing: 1, color: "#fff" }}>
-                      HOY
-                    </div>
-                  )}
-                  <div style={{
-                    position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                    fontFamily: GEO, fontStyle: "italic", fontWeight: 600, fontSize: 58, letterSpacing: -3,
-                    color: isCursor ? "#111" : color,
-                    textShadow: isCursor ? "none" : "0 2px 6px rgba(0,0,0,0.25)",
-                  }}>
-                    {n}
-                  </div>
-                  {hasEvent && (
-                    <motion.div
-                      animate={{ scale: [1, 1.25, 1] }} transition={{ duration: 1.8, repeat: Infinity, delay: (row + col) * 0.1 }}
-                      style={{ position: "absolute", left: 47, top: 82, width: 16, height: 16, borderRadius: "50%", background: "#fff", boxShadow: "0 0 6px rgba(255,255,255,0.8)" }}
-                    />
-                  )}
-                </motion.div>
+                </div>
               );
             })}
           </motion.div>
@@ -564,18 +502,20 @@ export default function Calendar() {
       {/* ══ RIGHT STAGE: plans ══ */}
       <div style={{ ...stage("top right"), right: 0, top: 0 }}>
 
-        <Shards />
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, clipPath: "polygon(1360px 0, 100% 0, 100% 100%, 760px 100%, 1180px 700px)" }}>
+          <Shards tint="linear-gradient(120deg, rgba(120,200,255,0.55), rgba(235,248,255,0.8))" />
+        </div>
 
         {/* Header band */}
         <motion.svg
           width="1920" height="1080" viewBox="0 0 1920 1080" style={{ position: "absolute", inset: 0 }}
-          initial={{ x: 700 }} animate={{ x: 0 }} transition={{ type: "spring", stiffness: 220, damping: 26, delay: 0.1 }}
+          initial={{ x: 700 }} animate={{ x: 0 }} transition={IN.help}
         >
-          <polygon points="1240,0 1920,0 1920,300 1700,300 1580,150 1480,150" fill={CYAN} />
+          <polygon points="1210,0 1920,0 1920,390" fill={CYAN} />
         </motion.svg>
         <motion.div
-          initial={{ opacity: 0, y: -60 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, type: "spring", stiffness: 300, damping: 22 }}
-          style={{ position: "absolute", right: -6, top: -26, display: "flex", alignItems: "flex-end", gap: 14 }}
+          initial={{ opacity: 0, x: 400 }} animate={{ opacity: 1, x: 0 }} transition={IN.title}
+          style={{ position: "absolute", right: -6, top: -14, display: "flex", alignItems: "flex-end", gap: 14 }}
         >
           <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 36, color: NAVY, marginBottom: 58 }}>Tus</span>
           <span style={{ fontFamily: GEO, fontStyle: "italic", fontWeight: 900, fontSize: 170, lineHeight: 1, letterSpacing: -10, color: NAVY }}>PLANES</span>
@@ -592,24 +532,39 @@ export default function Calendar() {
               return (
                 <motion.div
                   key={`${cursor}-${ev.id}`}
-                  layout
+                  layout="position"
                   initial={{ x: 600, opacity: 0 }}
                   animate={{ x: isPicked ? -20 : 0, opacity: 1 }}
-                  exit={{ x: 600, opacity: 0, transition: { duration: 0.15 } }}
-                  transition={{ type: "spring", stiffness: 420, damping: 32, delay: i * 0.05 }}
+                  exit={{ x: 600, opacity: 0, transition: frames(3) }}
+                  transition={isPicked ? frames(3) : frames(3, (opened ? BANNER_CHANGE : BANNER_IN) + i)}
                   onClick={() => { setFocus("list"); setPicked(dayEvents.indexOf(ev)); playSfx(SFX.move); }}
                   style={{
                     position: "relative", height: CARD_H, marginBottom: CARD_GAP, cursor: "pointer", overflow: "hidden",
                     background: `linear-gradient(100deg, ${k.from} 0%, ${k.to} 100%)`,
-                    border: isPicked ? "5px solid #fff" : "5px solid transparent",
-                    boxShadow: isPicked ? `8px 0 0 ${RED}, 0 8px 22px rgba(0,0,0,0.35)` : "0 6px 16px rgba(0,0,0,0.25)",
+                    boxShadow: "0 6px 16px rgba(0,0,0,0.25)",
                   }}
                 >
                   <div style={{ position: "absolute", inset: 0, background: "linear-gradient(115deg, transparent 0 55%, rgba(255,255,255,0.1) 55% 70%, transparent 70%)" }} />
-                  {isPicked && <div style={{ position: "absolute", right: 0, bottom: 0, width: 90, height: 90, background: "#fff", clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }} />}
+                  {/* Banner cursor: red arrives after the white */}
+                  {isPicked && (
+                    <>
+                      <motion.div
+                        initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={frames(2, 5)}
+                        style={{ position: "absolute", right: 0, bottom: 0, width: 116, height: 116, originX: 1, background: RED, clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}
+                      />
+                      <motion.div
+                        initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={frames(3, 2)}
+                        style={{ position: "absolute", inset: 0, originX: 0, border: "5px solid #fff" }}
+                      />
+                      <motion.div
+                        initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={frames(3, 2)}
+                        style={{ position: "absolute", right: 0, bottom: 0, width: 90, height: 90, originX: 1, background: "#fff", clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}
+                      />
+                    </>
+                  )}
                   <div style={{ position: "absolute", left: 18, top: 30, display: "flex", gap: 4 }}>
-                    <Sun on={!night} />
-                    <Crescent on={night} />
+                    <Sprite rect={CAL.sun}  color={night ? "rgba(255,255,255,0.3)" : "#ffd400"} />
+                    <Sprite rect={CAL.moon} color={night ? "#9fd8ff" : "rgba(255,255,255,0.3)"} />
                   </div>
                   <div style={{
                     position: "absolute", left: 150, right: 30, top: 10,
@@ -648,13 +603,13 @@ export default function Calendar() {
         {/* Info */}
         <motion.div
           key={cursor + focus + picked}
-          initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }}
+          initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={opened ? frames(2, 2) : IN.info}
           style={{ position: "absolute", left: 1250, top: 590, width: 640 }}
         >
-          <div style={{ display: "inline-block", background: CYAN, padding: "2px 46px 2px 46px", fontFamily: FONT, fontWeight: 600, fontSize: 38, color: NAVY }}>
+          <div style={{ display: "inline-block", background: CYAN, padding: "2px 46px", fontFamily: SKIP, fontSize: 38, color: NAVY }}>
             {shortDate(cursor)}
           </div>
-          <div style={{ marginTop: 22, marginLeft: 50, fontFamily: FONT, fontWeight: 600, fontSize: 36, lineHeight: 1.35, color: "#57607a" }}>
+          <div style={{ marginTop: 22, marginLeft: 50, fontFamily: SKIP, fontSize: 36, lineHeight: 1.35, color: "#57607a" }}>
             {pickedEvent ? (
               <div style={{ display: "flex", gap: 18 }}>
                 <span style={{ flexShrink: 0, height: 30, marginTop: 8, padding: "0 14px", border: "2px solid #57607a", borderRadius: 15, fontSize: 20, lineHeight: "26px" }}>Info</span>
@@ -677,31 +632,17 @@ export default function Calendar() {
           </div>
         </motion.div>
 
-        {/* Guide prompt */}
-        <div style={{ position: "absolute", right: 55, top: 930 }}>
-          <span style={{ fontFamily: FONT, fontStyle: "italic", fontWeight: 700, fontSize: 46, color: "#fff", letterSpacing: -1, ...outlined(NAVY, 4) }}>
-            {focus === "list" ? "¿Qué querés hacer con este plan?" : "¿Qué planes querés ver?"}
-          </span>
-        </div>
-        <div style={{ position: "absolute", left: 1330, right: 0, top: 986, height: 3, background: NAVY }} />
-        <div style={{ position: "absolute", left: 1335, top: 966, fontFamily: FONT, fontWeight: 700, fontSize: 18, color: NAVY }}>Guía</div>
-
-        {/* Hints */}
-        <div style={{ position: "absolute", right: 50, top: 1004, display: "flex", gap: 20 }}>
-          {focus === "list" ? (
-            <>
-              <KeyHint k="Supr" label="Borrar" onClick={deletePicked} />
-              <KeyHint k="Tab" label="Calendario" onClick={() => { setFocus("grid"); setConfirmId(null); }} />
-            </>
-          ) : (
-            <>
-              <KeyHint k="↵" label="Agendar" onClick={openForm} />
-              {dayEvents.length > 0 && <KeyHint k="Tab" label="Planes" onClick={() => { setFocus("list"); setPicked(0); }} />}
-              <KeyHint k="T" label="Hoy" onClick={() => goTo(today)} />
-            </>
-          )}
-          <KeyHint k="ESC" label="Volver" />
-        </div>
+        <Guide
+          text={focus === "list" ? "¿Qué querés hacer con este plan?" : "¿Qué planes querés ver?"}
+          keys={focus === "list"
+            ? [["Supr", "Borrar", deletePicked], ["Tab", "Calendario", () => { setFocus("grid"); setConfirmId(null); }], ["ESC", "Volver"]]
+            : [
+                ["↵", "Agendar", openForm],
+                ...(dayEvents.length ? [["Tab", "Planes", () => { setFocus("list"); setPicked(0); }] as [string, string, () => void]] : []),
+                ["T", "Hoy", () => goTo(today)],
+                ["ESC", "Volver"],
+              ]}
+        />
 
         <AnimatePresence>
           {formOpen && <EventForm key="form" day={cursor} onSave={saveEvent} onCancel={closeForm} />}

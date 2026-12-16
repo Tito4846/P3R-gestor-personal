@@ -2,7 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MAIL, composeGmail, type MailIcon, type MailMessage } from "@/data/portfolio";
+import { MAIL, composeGmail, type MailMessage } from "@/data/portfolio";
+import { CURVE_UP3, frames, portraitLarge, portraitThumb } from "./p3r";
 import { BLUE, FONT, KeyHint, moonPhase, playSfx, randomBackground, useStageScale } from "./shared";
 import { gmailConfigured, loadGoogleSignIn, listInbox, getAddress, getBody, type GmailItem } from "@/lib/gmail";
 
@@ -19,25 +20,26 @@ const WEEKDAYS_SHORT = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 
-// Real Gmail senders get one of these looks, always the same for the same address
-const SENDER_LOOKS: Pick<MailMessage, "color" | "avatar" | "icon">[] = [
-  { color: "#2fd3ff", avatar: "/images/mainm.jpeg" },
-  { color: "#e04ef2", avatar: "/images/mainf.jpeg" },
-  { color: "#ff2f55", avatar: "/images/mainm2.jpeg" },
-  { color: "#8fb4ff", icon: "star" },
-  { color: "#8fb4ff", icon: "mail" },
-];
+// Portraits a Gmail sender can get (all but 36, the game's "None" card)
+const PORTRAITS = Array.from({ length: 38 }, (_, i) => i).filter(i => i !== 36);
 
-const lookFor = (email: string) => {
+// Always the same one for the same address
+const portraitFor = (email: string) => {
   let h = 0;
   for (const ch of email.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return SENDER_LOOKS[h % SENDER_LOOKS.length];
+  return PORTRAITS[h % PORTRAITS.length];
 };
 
 const fromGmail = (g: GmailItem): MailMessage => ({
   id: g.id, from: g.from, email: g.email, subject: g.subject, date: g.date,
-  body: g.snippet, unread: g.unread, ...lookFor(g.email),
+  body: g.snippet, unread: g.unread, portrait: portraitFor(g.email),
 });
+
+// Game timings (DT_CampParamCommon): list slide 4 frames, cursor 3, its trailing colour 5
+const LIST_IN  = (delay = 0) => frames(4, delay, CURVE_UP3);
+const CURSOR   = frames(3);
+const TRAIL    = frames(5);
+const PANEL_IN = frames(12);
 
 type Source = "local" | "gmail";
 type GmailState =
@@ -69,43 +71,14 @@ function Envelope({ color }: { color: string }) {
   );
 }
 
-function Glyph({ icon, color }: { icon: MailIcon; color: string }) {
-  const paths: Record<MailIcon, React.ReactNode> = {
-    mail:  <><rect x="10" y="26" width="80" height="50" rx="4" /><path d="M10 28 L50 58 L90 28" fill="none" stroke="#9fc0ff" strokeWidth="7" /></>,
-    star:  <path d="M50 8 L61 38 L93 39 L68 59 L77 90 L50 72 L23 90 L32 59 L7 39 L39 38 Z" />,
-    heart: <path d="M50 88 C20 66 6 50 6 32 C6 18 17 8 30 8 C39 8 46 13 50 21 C54 13 61 8 70 8 C83 8 94 18 94 32 C94 50 80 66 50 88 Z" />,
-  };
-  return (
-    <svg viewBox="0 0 100 100" width="128" height="128" style={{ position: "absolute", left: 6, top: -4, fill: color, opacity: 0.95 }}>
-      {paths[icon]}
-    </svg>
-  );
-}
-
 function Avatar({ msg }: { msg: MailMessage }) {
+  // The portrait tile already carries the game's diagonal; cut off its dark side
   return (
     <div style={{
-      position: "absolute", left: 0, top: 0, bottom: 0, width: 210,
-      clipPath: "polygon(0 0, 100% 0, 43% 100%, 0 100%)",
-      background: msg.avatar ? msg.color : "#bcd3ff",
-      overflow: "hidden",
-    }}>
-      {msg.avatar ? (
-        <img
-          src={msg.avatar}
-          alt=""
-          draggable={false}
-          style={{
-            width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 42%",
-            transform: "scale(1.35)",
-            filter: "grayscale(1) contrast(1.25) brightness(1.1)",
-            mixBlendMode: "multiply",
-          }}
-        />
-      ) : (
-        <Glyph icon={msg.icon ?? "mail"} color="#22408f" />
-      )}
-    </div>
+      position: "absolute", left: 0, top: 0,
+      ...portraitThumb(msg.portrait, ROW_H / 131),
+      clipPath: "polygon(0 0, 93% 0, 53% 100%, 0 100%)",
+    }} />
   );
 }
 
@@ -148,43 +121,19 @@ function Moon({ phase }: { phase: number }) {
 
 // ── READING VIEW ──────────────────────────────────────────────────────────────
 
-// Big tinted portrait in the top-left triangle of the panel
+// The game's own large portrait, already cut as a triangle
 function ReadPortrait({ msg }: { msg: MailMessage }) {
   return (
-    <motion.div
+    <motion.img
       key={msg.id}
-      initial={{ x: -280, opacity: 0 }}
+      src={portraitLarge(msg.portrait)}
+      alt=""
+      draggable={false}
+      initial={{ x: -780, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 320, damping: 30 }}
-      style={{
-        position: "absolute", left: 0, top: -40, width: 780, height: 1010,
-        clipPath: "polygon(0 0, 100% 0, 0 100%)",
-        background: msg.avatar ? msg.color : "#bcd3ff",
-        overflow: "hidden",
-      }}
-    >
-      {msg.avatar ? (
-        <img
-          src={msg.avatar}
-          alt=""
-          draggable={false}
-          style={{
-            position: "absolute", left: -40, top: -150, width: 660, height: "auto",
-            filter: "grayscale(1) contrast(1.2) brightness(1.08)",
-            mixBlendMode: "multiply",
-          }}
-        />
-      ) : (
-        <div style={{ position: "absolute", left: -10, top: 60, transform: "scale(4)", transformOrigin: "top left" }}>
-          <Glyph icon={msg.icon ?? "mail"} color="#22408f" />
-        </div>
-      )}
-      {/* Light diagonal band, like the game's two-tone portrait */}
-      <div style={{
-        position: "absolute", inset: 0, background: "rgba(255,255,255,0.22)",
-        clipPath: "polygon(0 0, 58% 0, 0 54%)", mixBlendMode: "screen",
-      }} />
-    </motion.div>
+      transition={LIST_IN()}
+      style={{ position: "absolute", left: 0, top: 0, width: 1180, height: 1180, maxWidth: "none" }}
+    />
   );
 }
 
@@ -217,7 +166,7 @@ function ReadView({ msg, body, onReply, bodyRef }: {
       <motion.div
         initial={{ opacity: 0, y: -24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.08, type: "spring", stiffness: 380, damping: 26 }}
+        transition={LIST_IN(2)}
         style={{ position: "absolute", left: 400, top: 150, width: 420, textAlign: "center" }}
       >
         <div style={{
@@ -241,7 +190,7 @@ function ReadView({ msg, body, onReply, bodyRef }: {
       <motion.div
         initial={{ scaleX: 0 }}
         animate={{ scaleX: 1 }}
-        transition={{ delay: 0.12, duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+        transition={LIST_IN(3)}
         style={{
           position: "absolute", left: 288, top: 318, width: 600, height: 64,
           transformOrigin: "left center", background: "#fff",
@@ -259,7 +208,7 @@ function ReadView({ msg, body, onReply, bodyRef }: {
         ref={bodyRef}
         initial={{ opacity: 0, x: 30 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.2, duration: 0.3 }}
+        transition={LIST_IN(5)}
         style={{
           position: "absolute", left: 328, top: 410, width: 570, height: 380,
           overflowY: "auto", overflowX: "hidden", pointerEvents: "all",
@@ -280,7 +229,7 @@ function ReadView({ msg, body, onReply, bodyRef }: {
       <motion.div
         initial={{ opacity: 0, x: 60 }}
         animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.3, type: "spring", stiffness: 300, damping: 22 }}
+        transition={LIST_IN(7)}
         onClick={onReply}
         title="Responder en Gmail"
         style={{ position: "absolute", left: 830, top: 790, width: 200, height: 210, cursor: "pointer", pointerEvents: "all" }}
@@ -328,8 +277,14 @@ export default function Mail() {
   const [gmail, setGmail]     = useState<GmailState>({ status: "idle" });
   const [bodies, setBodies]   = useState<Record<string, string>>({});
   const [notice, setNotice]   = useState("");
+  const [opened, setOpened]   = useState(false);   // opening animation finished
   const requestId = useRef(0);   // ignores answers from an older Gmail request
   const bodyRef   = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setOpened(true), 700);
+    return () => clearTimeout(t);
+  }, []);
 
   // Keep the clock / moon fresh
   useEffect(() => {
@@ -482,9 +437,9 @@ export default function Mail() {
         <motion.svg
           width="1920" height="1080" viewBox="0 0 1920 1080"
           style={{ position: "absolute", inset: 0, overflow: "visible" }}
-          initial={{ x: -1150, rotate: -6 }}
-          animate={{ x: 0, rotate: 0 }}
-          transition={{ type: "spring", stiffness: 210, damping: 26 }}
+          initial={{ x: -1150 }}
+          animate={{ x: 0 }}
+          transition={PANEL_IN}
         >
           <polygon points="-20,-40 1000,-40 1080,1120 -20,1120" fill="#0b0b0b" stroke="#e9e9e9" strokeWidth="6" />
           <polygon points="-20,-40 905,-40 1035,1000 130,1120 -20,1120" fill="#1d1d1d" stroke="#f4f4f4" strokeWidth="9" />
@@ -497,7 +452,7 @@ export default function Mail() {
         <motion.div
           initial={{ opacity: 0, x: -60 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.15, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={frames(10, 8)}
           style={{
             position: "absolute", left: 40, top: -58,
             fontFamily: "Anton, sans-serif", fontSize: 250, lineHeight: 1, letterSpacing: -4,
@@ -512,7 +467,7 @@ export default function Mail() {
         <motion.div
           initial={{ opacity: 0, y: -40 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25, type: "spring", stiffness: 380, damping: 22 }}
+          transition={frames(10, 8)}
           style={{ position: "absolute", left: 380, top: 112, width: 510, height: 150 }}
         >
           <svg width="270" height="140" viewBox="0 0 270 140" style={{ position: "absolute", right: -10, top: 6 }}>
@@ -539,7 +494,7 @@ export default function Mail() {
         <motion.div
           initial={{ opacity: 0, x: -40 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.35, duration: 0.3 }}
+          transition={LIST_IN(10)}
           style={{ position: "absolute", left: 150, top: 200, display: "flex", alignItems: "flex-end", gap: 6, pointerEvents: "all" }}
         >
           {([["local", "MIS MENSAJES"], ["gmail", "GMAIL"]] as const).map(([key, label]) => {
@@ -597,10 +552,7 @@ export default function Mail() {
                 key={m.id}
                 initial={{ opacity: 0, x: -120 }}
                 animate={{ opacity: 1, x: isActive ? 12 : 0 }}
-                transition={{
-                  opacity: { delay: 0.3 + vi * 0.05, duration: 0.25 },
-                  x: { type: "spring", stiffness: 520, damping: 30, delay: isActive ? 0 : 0.3 + vi * 0.05 },
-                }}
+                transition={opened ? CURSOR : LIST_IN(10 + vi)}
                 onMouseEnter={() => select(idx)}
                 onClick={() => open(idx)}
                 style={{
@@ -611,15 +563,19 @@ export default function Mail() {
                 {/* Row background */}
                 <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, #3a3a3a 0%, #2e2e2e 100%)" }} />
                 {isActive && (
-                  <motion.div
-                    layoutId="mail-cursor"
-                    transition={{ type: "spring", stiffness: 700, damping: 40 }}
-                    style={{
-                      position: "absolute", inset: 0, background: "#fff",
-                      borderRight: `10px solid ${BLUE}`, borderBottom: `6px solid ${BLUE}`,
-                      boxShadow: "0 6px 18px rgba(0,0,0,0.45)",
-                    }}
-                  />
+                  <>
+                    {/* The coloured edge follows the white bar a little later */}
+                    <motion.div
+                      layoutId="mail-cursor-trail"
+                      transition={TRAIL}
+                      style={{ position: "absolute", inset: 0, background: BLUE, boxShadow: "0 6px 18px rgba(0,0,0,0.45)" }}
+                    />
+                    <motion.div
+                      layoutId="mail-cursor"
+                      transition={CURSOR}
+                      style={{ position: "absolute", left: 0, top: 0, right: 10, bottom: 6, background: "#fff" }}
+                    />
+                  </>
                 )}
 
                 <Avatar msg={m} />
@@ -666,12 +622,12 @@ export default function Mail() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
+          transition={frames(4, 14)}
           style={{ position: "absolute", left: 924, top: LIST_TOP, width: 12, height: listH, background: "rgba(90,90,90,0.8)" }}
         >
           <motion.div
             animate={{ top: thumbTop, height: thumbH }}
-            transition={{ type: "spring", stiffness: 500, damping: 40 }}
+            transition={CURSOR}
             style={{ position: "absolute", left: 2, right: 2, background: "#f4f4f4" }}
           />
         </motion.div>
@@ -687,7 +643,7 @@ export default function Mail() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.55, duration: 0.3 }}
+          transition={LIST_IN(14)}
           style={{ position: "absolute", left: 48, top: 1000, display: "flex", gap: 22 }}
         >
           {reading ? (
@@ -731,7 +687,7 @@ export default function Mail() {
         <motion.div
           initial={{ opacity: 0, x: 120 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3, type: "spring", stiffness: 260, damping: 24 }}
+          transition={frames(10, 8)}
           style={{ position: "absolute", right: 30, top: 0, width: 620, height: 190 }}
         >
           <div style={{

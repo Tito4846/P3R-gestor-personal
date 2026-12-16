@@ -3,6 +3,7 @@
 // Animation data and sprites taken from the game's own files (see scripts/importar-p3r.mjs).
 
 import { useEffect, useRef } from "react";
+import { settings } from "./almacen";
 import type { WaterMessage } from "./water.worker";
 
 /** The game stores every duration in frames. */
@@ -66,8 +67,10 @@ export const loadWater = (sources: string[]) => sources.forEach(src => tell({ ty
 /** The hand-drawn light ripples behind each screen: the game's own 30-image loops. */
 export function WaterLight({ src, style }: { src: string; style?: React.CSSProperties }) {
   const host = useRef<HTMLDivElement>(null);
+  const { water } = settings.use().data;
 
   useEffect(() => {
+    if (!water) return;
     // A canvas can be handed to the worker only once, so each run makes its own
     const canvas = document.createElement("canvas");
     canvas.width = 1920;
@@ -78,7 +81,7 @@ export function WaterLight({ src, style }: { src: string; style?: React.CSSPrope
     const off = canvas.transferControlToOffscreen();
     tell({ type: "start", id, src: full(src), canvas: off }, [off]);
     return () => { tell({ type: "stop", id }); canvas.remove(); };
-  }, [src]);
+  }, [src, water]);
 
   return <div ref={host} style={{ position: "absolute", pointerEvents: "none", ...style }} />;
 }

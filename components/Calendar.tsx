@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CALENDAR_EVENTS, type CalendarEvent, type EventKind } from "@/data/portfolio";
+import { addDays, pad, parse, ymd } from "@/data/fechas";
 import { CAL, CURVE_UP3, F, Sprite, WaterLight, frames } from "./p3r";
 import { Guide, SKIP, Shards, TabKey, WATER } from "./camp";
 import { FONT, GEO, KeyHint, SFX, moonPhase, playSfx, useStageScale } from "./shared";
@@ -33,10 +34,6 @@ const KINDS: Record<EventKind, { label: string; from: string; to: string }> = {
 
 // ── DATES (local, as "YYYY-MM-DD") ────────────────────────────────────────────
 
-const pad   = (n: number) => String(n).padStart(2, "0");
-const ymd   = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const parse = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-const addDays   = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
 const daysIn    = (y: number, m: number) => new Date(y, m + 1, 0).getDate();   // m: 0-11
 const shortDate = (s: string) => { const d = parse(s); return `${d.getDate()}/${d.getMonth() + 1} (${WEEK_SHORT[d.getDay()]})`; };
 

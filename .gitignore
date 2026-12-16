@@ -42,3 +42,6 @@ next-env.d.ts
 
 # archivos del juego (solo uso local; se generan con scripts/importar-p3r.mjs)
 /public/p3r
+
+# lo que guardás en Biblioteca, Hábitos y Notas (es personal)
+/guardado

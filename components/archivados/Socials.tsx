@@ -4,11 +4,11 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { SOCIALS, openLink } from "@/data/portfolio";
-import type { HeroScene } from "./heroEngine";
-import { CYAN, Camp, Digits, Guide, Piece, Txt, WATER, heading, poly } from "./camp";
-import { frames } from "./p3r";
-import { FONT, GEO, SFX, playSfx } from "./shared";
+import { SOCIALS, openLink } from "@/data/archivado";
+import type { HeroScene } from "../heroEngine";
+import { CYAN, Camp, Digits, Guide, Piece, Txt, WATER, heading, poly } from "../camp";
+import { frames } from "../p3r";
+import { FONT, GEO, SFX, playSfx } from "../shared";
 
 const NAVY = "#0e0e55", RED = "#fd0001";
 const VISIBLE = 5;

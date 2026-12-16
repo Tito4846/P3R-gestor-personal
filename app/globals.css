@@ -31,3 +31,44 @@ body {
   padding: 0;
   margin: 0;
 }
+
+/* ── NOTAS: texto en Markdown ── */
+.nota { font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 500; font-size: 30px; line-height: 1.45; color: #eef2ff; overflow-wrap: anywhere; }
+.nota > * + * { margin-top: 18px; }
+.nota h1, .nota h2, .nota h3, .nota h4 { font-family: Montserrat, sans-serif; font-style: italic; font-weight: 900; letter-spacing: -1px; line-height: 1.15; color: #fff; margin-top: 30px; }
+.nota > :first-child { margin-top: 0; }
+.nota h1 { font-size: 50px; }
+.nota h2 { font-size: 42px; padding-bottom: 6px; border-bottom: 4px solid #12f2ff; }
+.nota h3 { font-size: 35px; color: #72ffff; }
+.nota h4 { font-size: 30px; color: #72ffff; }
+.nota strong { font-weight: 800; color: #fff; }
+.nota a { color: #72ffff; text-decoration: underline; text-underline-offset: 4px; }
+.nota ul { list-style: square; padding-left: 36px; }
+.nota ol { list-style: decimal; padding-left: 42px; }
+.nota li::marker { color: #ff204b; font-weight: 800; }
+.nota li + li { margin-top: 6px; }
+.nota li > ul, .nota li > ol { margin-top: 6px; }
+.nota input[type=checkbox] { width: 22px; height: 22px; margin-right: 8px; accent-color: #12f2ff; }
+.nota li:has(> input[type=checkbox]) { list-style: none; margin-left: -30px; }
+.nota blockquote { border-left: 8px solid #ff204b; background: rgba(255,255,255,.07); padding: 12px 24px; }
+.nota hr { border: 0; height: 3px; background: rgba(114,255,255,.4); }
+.nota img { max-width: 100%; }
+.nota table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 27px; }
+.nota th { background: #fff; color: #05042e; font-weight: 800; text-align: left; }
+.nota th, .nota td { padding: 6px 18px; border: 2px solid rgba(114,255,255,.35); }
+.nota code { font-family: Consolas, 'Cascadia Mono', ui-monospace, monospace; font-size: .86em; background: rgba(18,242,255,.16); color: #a5fbff; padding: 2px 8px; }
+.nota-codigo { background: #03031f; border-left: 8px solid #12f2ff; }
+.nota-codigo-barra { display: flex; justify-content: space-between; align-items: center; background: #12f2ff; color: #05042e; padding: 0 6px 0 14px; font-style: italic; font-weight: 800; font-size: 23px; line-height: 36px; }
+.nota-codigo-barra button { background: #05042e; color: #fff; padding: 0 18px; line-height: 28px; font-style: italic; font-weight: 800; cursor: pointer; transform: skewX(-12deg); }
+.nota-codigo-barra button:hover { background: #ff204b; }
+.nota-codigo pre { overflow-x: auto; padding: 14px 20px; line-height: 1.4; }
+.nota-codigo code { background: none; padding: 0; color: #e6ecff; font-size: 25px; overflow-wrap: normal; }
+.nota .hljs-comment, .nota .hljs-quote { color: #7d84c9; font-style: italic; }
+.nota .hljs-keyword, .nota .hljs-selector-tag, .nota .hljs-built_in, .nota .hljs-name { color: #ff7fe0; }
+.nota .hljs-string, .nota .hljs-regexp, .nota .hljs-addition { color: #7dffa0; }
+.nota .hljs-number, .nota .hljs-literal, .nota .hljs-symbol, .nota .hljs-bullet { color: #ffa14a; }
+.nota .hljs-title, .nota .hljs-section, .nota .hljs-type { color: #ffee33; }
+.nota .hljs-attr, .nota .hljs-attribute, .nota .hljs-property, .nota .hljs-variable, .nota .hljs-params, .nota .hljs-template-variable { color: #72ffff; }
+.nota .hljs-meta { color: #c9b6ff; }
+.nota .hljs-deletion { color: #ff6b81; }
+.nota-lector, .nota-codigo pre { scrollbar-width: thin; scrollbar-color: #12f2ff #03031f; }

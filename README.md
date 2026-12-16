@@ -31,7 +31,12 @@ npm run start
 
 ## Dónde editar el contenido
 
-- `data/portfolio.ts`: todo lo que se muestra en cada apartado (textos, currículum, redes, enlaces). Reemplazar los `—` por lo que se quiera.
+- `data/portfolio.ts`: textos de PROYECTOS, MENSAJES y CALENDARIO, y el dinero del menú. Reemplazar los `—` por lo que se quiera.
+- HÁBITOS, BIBLIOTECA y NOTAS se cargan desde la propia página y se guardan solos en la carpeta `guardado/` (un archivo por apartado). Son datos personales: no se suben a git, así que para tener una copia de seguridad hay que usar **SISTEMA → GUARDAR DATOS** (un solo archivo, que también incluye el calendario y los ajustes) o copiar esa carpeta.
+- La música se elige en **SISTEMA → AJUSTES → Música de fondo**. Las canciones propias se agregan desde ahí (botón o arrastrando los archivos) y quedan en `guardado/musica/`; las que ya venían están en `public/audio/`.
+- `data/ajustes.ts`: valores con los que empiezan los ajustes.
+- `data/registro.ts`: reglas de esos tres apartados (categorías, niveles de las estadísticas, rachas).
+- `components/archivados/` y `data/archivado.ts`: los apartados que se sacaron del menú (Sobre mí, Currículum, GitHub y Redes), por si se quieren volver a usar.
 - `data/original-content.ts`: copia del contenido original de la plantilla, solo como referencia (la web no lo usa).
 - `public/`: imágenes, vídeos, música, efectos de sonido y fuentes.
 
@@ -69,17 +74,38 @@ Y para la explosión de agua y los números del dinero del menú principal:
 node scripts/menu-p3r.mjs "C:/ruta/a/Output/Exports"
 ```
 
+Y para la pantalla de estadísticas sociales de HÁBITOS (tecla **X**):
+
+```
+node scripts/estadisticas-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+Y para las palabras gigantes de SISTEMA y AJUSTES:
+
+```
+node scripts/ajustes-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+Para BIBLIOTECA (el Compendio de la Velvet Room y Elizabeth en 3D; en FModel, exportar antes
+los modelos y animaciones de `Characters/Sub/SC0202` en ActorX):
+
+```powershell
+node scripts/velvet-p3r.mjs "C:/ruta/a/Output/Exports"
+node scripts/elizabeth-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
 Con esos pasos hechos, el menú y los apartados quedan como en el juego:
 
 | Apartado | Pantalla del juego | Archivo |
 | --- | --- | --- |
 | Menú principal | Menú (protagonista en 3D) | `components/Menu.tsx`, `MainMenu.tsx`, `MenuBackdrop.tsx` (dinero: `WALLET` en `data/portfolio.ts`) |
-| Sobre mí | Habilidad | `components/About.tsx` |
-| Currículum | Ajustes | `components/Resume.tsx` |
-| GitHub | Equipar | `components/Github.tsx` |
-| Redes | Vínculo social | `components/Socials.tsx` |
+| Hábitos | Estado (estadísticas sociales) | `components/Habits.tsx`, `SocialStats.tsx` |
+| Biblioteca | Compendio de la Velvet Room (Elizabeth está guardada en `Velvet.tsx`, sin mostrar) | `components/Library.tsx` y `components/Velvet.tsx` |
+| Notas | Sistema | `components/Notes.tsx`, `Markdown.tsx` |
 | Calendario | Calendario | `components/Calendar.tsx` |
 | Proyectos | Misión | `components/Projects.tsx` |
+| Sistema | Sistema | `components/System.tsx` (copia de datos: `respaldo.ts`) |
+| Ajustes | Ajustes y Lista de reproducción | `components/Settings.tsx`, `Playlist.tsx` (reproductor: `musica.ts`) |
 
 Lo común está en `components/camp.tsx` (agua, cursores, textos) y
 `components/heroEngine.ts` (el personaje 3D).
@@ -124,7 +150,7 @@ Si usás `npm run build`, hay que volver a compilar después de cambiar `.env.lo
 | ↑ / ↓     | Moverse por el menú o la lista          |
 | Enter     | Entrar / mostrar / abrir                |
 | → / ←     | Ver el detalle o los enlaces / volver   |
-| Esc       | Volver al menú                          |
+| Esc       | Volver                                  |
 | G         | Mensajes: cambiar entre tus mensajes y Gmail |
 | C         | Mensajes: escribir un correo nuevo en Gmail  |
 | R         | Mensajes: responder el mensaje abierto       |
@@ -133,3 +159,22 @@ Si usás `npm run build`, hay que volver a compilar después de cambiar `.env.lo
 | Enter     | Calendario: agendar algo en el día elegido   |
 | Tab       | Calendario: pasar a los planes del día       |
 | Supr      | Calendario: borrar un plan (pulsar dos veces) |
+| N         | Hábitos, Biblioteca, Notas: crear            |
+| Supr      | Hábitos, Biblioteca, Notas: borrar (pulsar dos veces) |
+| Enter / Espacio | Hábitos: marcar o desmarcar como cumplido hoy (los días pasados, con clic) |
+| X         | Hábitos: ver las estadísticas sociales       |
+| E         | Hábitos y Notas: editar                      |
+| ← / →     | Biblioteca: restar o sumar progreso          |
+| S         | Biblioteca: cambiar el estado                |
+| Q / E, X  | Biblioteca: filtrar por estado / por categoría |
+| Enter     | Biblioteca: editar la ficha                  |
+| /         | Notas: buscar                                |
+| T         | Notas: filtrar por etiqueta                  |
+| F         | Notas: fijar o soltar                        |
+| B, ← / →  | Notas: ocultar o mostrar la lista            |
+| ← / →     | Ajustes: cambiar el valor                    |
+| Enter     | Música: escuchar o pausar                    |
+| Espacio   | Música: sacar o volver a poner en la lista   |
+| F / R     | Música: arrancar siempre con esa / cambiarle el nombre |
+| A, Supr   | Música: agregar canciones / borrar una agregada |
+| ← / →     | Música: retroceder o adelantar 10 segundos   |

@@ -4,11 +4,11 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { motion } from "framer-motion";
-import { GITHUB, openLink } from "@/data/portfolio";
-import type { HeroScene } from "./heroEngine";
-import { CYAN, Camp, Cursor, Digits, Guide, LIST_IN, Txt, WATER, heading, poly } from "./camp";
-import { frames } from "./p3r";
-import { SFX, playSfx } from "./shared";
+import { GITHUB, openLink } from "@/data/archivado";
+import type { HeroScene } from "../heroEngine";
+import { CYAN, Camp, Cursor, Digits, Guide, LIST_IN, Txt, WATER, heading, poly } from "../camp";
+import { frames } from "../p3r";
+import { SFX, playSfx } from "../shared";
 
 const ROW_Y = (i: number) => 520 + i * 84;
 

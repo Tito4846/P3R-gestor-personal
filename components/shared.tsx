@@ -3,6 +3,7 @@
 // Pieces shared by the P3R-style screens (Mensajes, Calendario).
 
 import { useSyncExternalStore } from "react";
+import { settings } from "./almacen";
 
 export const BLUE = "#1f3df0";
 export const FONT = "'Barlow Semi Condensed', sans-serif";
@@ -28,8 +29,10 @@ const getScale = () => Math.min(window.innerWidth / 1920, window.innerHeight / 1
 export const useStageScale = () => useSyncExternalStore(subscribeResize, getScale, () => 1);
 
 export const playSfx = (src: string, volume = 0.85) => {
+  const level = settings.get().sfx;
+  if (!level) return;
   const sfx = new Audio(src);
-  sfx.volume = volume;
+  sfx.volume = Math.min(1, (volume * level) / 8);
   sfx.play().catch(() => {});
 };
 

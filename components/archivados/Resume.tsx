@@ -4,11 +4,11 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { EXPANDED_PANELS, RESUME_ITEMS, SUMMARY_PANELS } from "@/data/portfolio";
-import type { HeroScene } from "./heroEngine";
-import { Camp, Cursor, Guide, LIST_IN, Par, Piece, Txt, heading, poly } from "./camp";
-import { frames } from "./p3r";
-import { SFX, playSfx } from "./shared";
+import { EXPANDED_PANELS, RESUME_ITEMS, SUMMARY_PANELS } from "@/data/archivado";
+import type { HeroScene } from "../heroEngine";
+import { Camp, Cursor, Guide, LIST_IN, Par, Piece, Txt, heading, poly } from "../camp";
+import { frames } from "../p3r";
+import { SFX, playSfx } from "../shared";
 
 const AQUA = "#12f2ff", RED = "#ff204b";
 const ROW_Y = (i: number) => 236 + i * 78;

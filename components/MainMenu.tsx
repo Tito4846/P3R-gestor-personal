@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { WALLET } from "@/data/portfolio";
+import { habits, settings } from "./almacen";
 import { Guide } from "./camp";
+import { useToday } from "./registro";
+import { isDue, levelOf, pointsOf, streakOf } from "@/data/registro";
 import { F, frames } from "./p3r";
-import { MENU_FONT, useStageScale } from "./shared";
+import { FONT, GEO, MENU_FONT, useStageScale } from "./shared";
 
 export interface MenuItem {
   label: string;
@@ -49,7 +52,7 @@ const FRONT = "#6af0fa", BACK = "#2cb9f6", PINK = "#fb7fe9";
 
 const pct = (i: number, n: number) => ((i / n) * 100).toFixed(2);
 
-const CSS = `
+export const CURSOR_CSS = `
   @keyframes p3r-item { from { transform: translateX(${ITEM_DIST}px); opacity: 0; } }
   @keyframes p3r-cursor-in { from { transform: scale(0); } }
   @keyframes p3r-bounce { ${BOUNCE.map((v, i) => `${pct(i, 7)}% { transform: translateX(${v}px); }`).join(" ")} }
@@ -91,6 +94,43 @@ function Wallet() {
   );
 }
 
+// ── TODAY'S ROUTINE ───────────────────────────────────────────────────────────
+
+/** Small summary of HÁBITOS, top right. */
+function Routine() {
+  const { data } = habits.use();
+  const today = useToday();
+  if (!data.habits.length) return null;
+  const due = data.habits.filter(h => isDue(h, today)), done = due.filter(h => h.done.includes(today)).length;
+  const streak = Math.max(...data.habits.map(h => streakOf(h, today)));
+  const complete = done === due.length;
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} transition={frames(10, 12)}
+      style={{ position: "absolute", right: 60, top: 56, width: 330, pointerEvents: "none", fontFamily: FONT, fontStyle: "italic", fontWeight: 800, color: "#fff" }}
+    >
+      <div style={{ transform: "skewX(-12deg)", background: "rgba(4,8,70,0.82)", borderLeft: `10px solid ${complete ? "#7dffa0" : PINK}`, padding: "10px 22px 12px" }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+          <span style={{ fontSize: 24, color: FRONT }}>{due.length ? (complete ? "RUTINA COMPLETA" : "RUTINA DE HOY") : "HOY DESCANSÁS"}</span>
+          {due.length > 0 && <span style={{ marginLeft: "auto", fontFamily: GEO, fontWeight: 900, fontSize: 38, lineHeight: "38px", letterSpacing: -2 }}>{done}/{due.length}</span>}
+        </div>
+        {due.length > 0 && (
+          <div style={{ display: "flex", gap: 4, margin: "8px 0" }}>
+            {due.map((h, i) => <div key={h.id} style={{ flex: 1, height: 10, background: i < done ? (complete ? "#7dffa0" : FRONT) : "rgba(255,255,255,0.2)" }} />)}
+          </div>
+        )}
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 14, fontSize: 21, whiteSpace: "nowrap" }}>
+          <span style={{ whiteSpace: "nowrap" }}>Racha <b style={{ color: "#ffee33" }}>{streak}</b></span>
+          {complete && due.length > 0 && <span style={{ color: "#7dffa0" }}>¡Bien ahí!</span>}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0 16px", marginTop: 4, fontSize: 21 }}>
+          {data.stats.map(s => <span key={s.id} style={{ whiteSpace: "nowrap" }}>{s.name.slice(0, 3).toUpperCase()} <b style={{ color: FRONT }}>{levelOf(pointsOf(data, s)).level + 1}</b></span>)}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 // ── COMPONENT ─────────────────────────────────────────────────────────────────
 
 export default function MainMenu({ items, active, animKey, onHover, onPick, onClose }: {
@@ -102,6 +142,7 @@ export default function MainMenu({ items, active, animKey, onHover, onPick, onCl
   onClose: () => void;
 }) {
   const scale = useStageScale();
+  const { wallet, routine } = settings.use().data;
   // Until the selection moves, the cursor plays its opening; afterwards, the bounce
   const [firstKey] = useState(animKey);
   const opening = animKey === firstKey;
@@ -157,10 +198,11 @@ export default function MainMenu({ items, active, animKey, onHover, onPick, onCl
 
   return (
     <div className="absolute z-20" style={{ left: "50%", top: "50%", width: 1920, height: 1080, transform: `translate(-50%, -50%) scale(${scale})`, pointerEvents: "none" }}>
-      <Wallet />
+      {wallet && <Wallet />}
+      {routine && <Routine />}
 
       <svg viewBox="0 0 1920 1080" width="1920" height="1080" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-        <style>{CSS}</style>
+        <style>{CURSOR_CSS}</style>
         <clipPath id="p3r-white"><polygon points={points(slot.white)} /></clipPath>
 
         {order.filter(i => i !== active && isBack(i)).map(entry)}

@@ -5,11 +5,11 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ABOUT_ITEMS } from "@/data/portfolio";
-import type { HeroScene } from "./heroEngine";
-import { Camp, Digits, Guide, Par, Piece, Txt, heading, poly } from "./camp";
-import { frames } from "./p3r";
-import { SFX, playSfx } from "./shared";
+import { ABOUT_ITEMS } from "@/data/archivado";
+import type { HeroScene } from "../heroEngine";
+import { Camp, Digits, Guide, Par, Piece, Txt, heading, poly } from "../camp";
+import { frames } from "../p3r";
+import { SFX, playSfx } from "../shared";
 
 // Each character's colour, as in the party panels
 const TINTS = ["#1fb4f0", "#c012a8", "#1c40d8", "#8e8e8e", "#b01c22", "#e2752a", "#7c7a4e", "#e0bb20", "#8a3a2a", "#2fa48c"];

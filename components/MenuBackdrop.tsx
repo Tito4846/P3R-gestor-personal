@@ -111,7 +111,7 @@ function Splash({ go, onEnd }: { go: boolean; onEnd: () => void }) {
 // ── ROOM ──────────────────────────────────────────────────────────────────────
 
 /** Faint shapes of the place under the water. */
-function Room() {
+export function Room() {
   const dark = "rgba(6,40,160,0.22)", light = "rgba(120,205,255,0.16)";
   return (
     <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>

@@ -4,6 +4,7 @@
 // (Proyectos, Redes, Sobre mí, Currículum, GitHub).
 
 import { motion } from "framer-motion";
+import { settings } from "./almacen";
 import Hero from "./Hero";
 import type { DrawBoard, HeroScene } from "./heroEngine";
 import { CURVE_UP3, F, WaterLight, frames } from "./p3r";
@@ -102,6 +103,8 @@ const SHARD_CSS = `@keyframes p3r-shard {
 
 /** The coloured glass splinters that keep sinking through the menus. */
 export function Shards({ tint }: { tint?: string }) {
+  const { shards } = settings.use().data;
+  if (!shards) return null;
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       <style>{SHARD_CSS}</style>
@@ -145,7 +148,7 @@ export function Digits({ value, first, folder, w, h, gap, color, scale = 1 }: {
 // ── TEXT ──────────────────────────────────────────────────────────────────────
 
 /** The game squeezes its text font to about 85 % of its width. */
-const SQUEEZE = 0.85;
+export const SQUEEZE = 0.85;
 
 export function Txt({ size, color, align = "left", style, children }: {
   size: number; color: string; align?: "left" | "center" | "right"; style?: React.CSSProperties; children: React.ReactNode;

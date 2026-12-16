@@ -5,26 +5,34 @@
 // Animations on `transform`), so it stays smooth while the new screen is being built.
 
 import { useEffect, useEffectEvent, useRef } from "react";
+import { settings } from "./almacen";
 import { F } from "./p3r";
+import VelvetEntry from "./VelvetEntry";
 
-export type Variant = "open" | "mail" | "back" | "close" | "disc";
+export type Variant = "open" | "mail" | "back" | "close" | "disc" | "system" | "velvet";
 
 // Bands from the first to arrive to the one that ends up covering everything
-const BANDS: Record<Exclude<Variant, "disc">, string[]> = {
+const BANDS: Record<Exclude<Variant, "disc" | "velvet">, string[]> = {
   open:  ["#7ff6ff", "#1a6aff", "#0a1a7a"],
   mail:  ["#00184c", "#00dff7", "#ffffff"],
   back:  ["#0a1a7a", "#33d8ff", "#ffffff"],   // ends in white: the menu's splash starts from it
+  system: ["#0a1a7a", "#33d8ff", "#ffffff"], // in white too: the blue disc of SISTEMA opens on it
   close: ["#1a6aff", "#0a1a7a", "#000000"],   // ends in black: START is already behind
 };
 
 const IN = 260, OUT = 320, STAGGER = 45;      // ms
 const DISC = 6 * F * 1000;                    // the calendar's white disc, with the game's timing
 
-export default function Transition({ variant, onCovered, onEnd }: {
-  variant: Variant;
+interface Props {
   onCovered: () => Promise<void>;   // puts the new screen; resolves when it can be seen
   onEnd: () => void;
-}) {
+}
+
+export default function Transition({ variant, ...rest }: Props & { variant: Variant }) {
+  return variant === "velvet" ? <VelvetEntry {...rest} /> : <Bands variant={variant} {...rest} />;
+}
+
+function Bands({ variant, onCovered, onEnd }: Props & { variant: Exclude<Variant, "velvet"> }) {
   const box = useRef<HTMLDivElement>(null);
   const covered = useEffectEvent(onCovered);
   const end = useEffectEvent(onEnd);
@@ -35,8 +43,10 @@ export default function Transition({ variant, onCovered, onEnd }: {
     const from = variant === "back" || variant === "close" ? 1 : -1;   // going back comes from the right
     const at = (side: number) => `translateX(${side * 102}%) skewX(-14deg)`;
     const animations: Animation[] = [];
+    const speed = settings.get().fast ? 2 : 1;
     const move = (el: HTMLElement, a: string, b: string, options: KeyframeAnimationOptions) => {
       const animation = el.animate({ transform: [a, b] }, { fill: "both", ...options });
+      animation.playbackRate = speed;
       animations.push(animation);
       return animation.finished;
     };

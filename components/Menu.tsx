@@ -2,39 +2,43 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import About from "./About";
-import Resume from "./Resume";
-import Github from "./Github";
-import Socials from "./Socials";
+import Habits from "./Habits";
+import Library from "./Library";
+import Notes from "./Notes";
 import Projects from "./Projects";
 import Transition, { type Variant } from "./Transition";
 import MainMenu, { type MenuItem } from "./MainMenu";
 import MenuBackdrop, { loadSplash } from "./MenuBackdrop";
 import { loadHero } from "./heroEngine";
+import { habits, library, notes, settings } from "./almacen";
+import { loadTracks, startMusic, stopMusic } from "./musica";
+import { SFX, playSfx } from "./shared";
 import { loadWater } from "./p3r";
+import { loadVelvet } from "./Velvet";
 import Mail from "./Mail";
 import Calendar from "./Calendar";
+import Settings, { loadSettingsWord } from "./Settings";
+import System from "./System";
 
-const TRACKS = [
-  "/audio/reloadost-1.mp3",
-  "/audio/reloadost-2.mp3",
-  "/audio/reloadost-3.mp3",
-  "/audio/reloadost-4.mp3",
-];
 // width: how wide the label is in the menu font, in em (sizes the cursor)
 // slot: which of the game's entries gives it its place
 const menuItems: MenuItem[] = [
-  { label: "SOBRE MÍ",   screen: "about",    width: 4.1, slot: "skill",    help: "Conocer quién soy" },
-  { label: "GITHUB",     screen: "github",   width: 3.4, slot: "item",     help: "Ver mi GitHub" },
-  { label: "CURRÍCULUM", screen: "resume",   width: 5.8, slot: "persona",  help: "Ver mi currículum" },
-  { label: "REDES",      screen: "socials",  width: 2.9, slot: "status",   help: "Ver mis redes" },
-  { label: "PROYECTOS",  screen: "sideproj", width: 5.2, slot: "commu",    help: "Ver mis proyectos" },
+  { label: "HÁBITOS",    screen: "habits",   width: 3.8, slot: "skill",    help: "Cumplir la rutina de hoy" },
+  { label: "MENSAJES",   screen: "mail",     width: 4.9, slot: "item",     help: "Leer los mensajes" },
+  { label: "PROYECTOS",  screen: "sideproj", width: 5.2, slot: "persona",  help: "Ver mis proyectos" },
+  { label: "NOTAS",      screen: "notes",    width: 3.0, slot: "status",   help: "Consultar mis notas" },
+  { label: "BIBLIOTECA", screen: "library",  width: 5.0, slot: "commu",    help: "Retomar algo pendiente" },
   { label: "CALENDARIO", screen: "calendar", width: 5.6, slot: "calendar", help: "Ver el calendario" },
-  { label: "MENSAJES",   screen: "mail",     width: 4.9, slot: "system",   help: "Leer los mensajes" },
+  { label: "SISTEMA",    screen: "system",   width: 4.1, slot: "system",   help: "Abrir los ajustes y tus datos" },
 ];
 
-const VARIANTS: Record<string, Variant> = { menu: "back", start: "close", mail: "mail", calendar: "disc" };
-const WATERS = ["comun", "habilidad", "ajustes", "vinculo", "mision", "calendario"].map(s => `/p3r/pantallas/${s}/agua.bin`);
+const VARIANTS: Record<string, Variant> = { start: "close", mail: "mail", calendar: "disc", system: "system", library: "velvet" };
+// Where Esc goes from each screen; the others go back to the menu
+const PARENTS: Record<string, string> = { settings: "system", controls: "system" };
+const WATERS = ["comun", "habilidad", "sistema", "ajustes", "vinculo", "mision", "calendario"].map(s => `/p3r/pantallas/${s}/agua.bin`);
+
+const loadImages = () =>
+  ["/p3r/sistema/sistema.svg", ...[1030, 1031, 1033, 1034, 1036].map(n => `/p3r/pantallas/sistema/${n}.png`)].forEach(src => { new Image().src = src; });
 
 const nextFrame = () => new Promise(done => requestAnimationFrame(done));
 
@@ -45,10 +49,9 @@ export default function Menu() {
   const [active, setActive]               = useState(0);
   const [animKey, setAnimKey]             = useState(0);
   const [currentScreen, setCurrentScreen] = useState("menu");
-  const [change, setChange]               = useState<string | null>(null);   // where it is going
+  const [change, setChange]               = useState<{ to: string; variant: Variant } | null>(null);   // where it is going
 
   const main = useRef<HTMLElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const activate = (idx: number) => {
     setActive(idx);
@@ -57,20 +60,15 @@ export default function Menu() {
 
   /* ---------------- START ---------------- */
 
-  const handleStart = async () => {
+  const handleStart = () => {
     setStarted(true);
-    if (audioRef.current) {
-      // Pick a random track on start (client-only, avoids hydration mismatch)
-      audioRef.current.src = TRACKS[Math.floor(Math.random() * TRACKS.length)];
-      audioRef.current.volume = 0.05;
-      try { await audioRef.current.play(); } catch {}
-    }
+    startMusic();
   };
 
   /* ---------------- MENU ---------------- */
 
   // While START is on screen, so the menu opens without waiting
-  useEffect(() => { loadHero().catch(() => {}); loadSplash(); loadWater(WATERS); }, []);
+  useEffect(() => { loadHero().catch(() => {}); loadSplash(); loadWater(WATERS); habits.load(); library.load(); notes.load(); settings.load(); loadTracks(); loadSettingsWord(); loadImages(); loadVelvet(); }, []);
 
   // The words come in when the splash is fading out
   const openTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -80,47 +78,29 @@ export default function Menu() {
   };
 
   const closeMenu = () => {
-    audioRef.current?.pause();
+    stopMusic();
+    setCurrentScreen("menu");
     setShowMenu(false);
     setStarted(false);
-  };
-
-  /* ---------------- SFX ---------------- */
-
-  const playNavigationSfx = () => {
-    const sfx = new Audio("/sfx/deck_ui_navigation.wav");
-    sfx.volume = 0.85;
-    sfx.play().catch(() => {});
-  };
-
-  const playSelectSfx = () => {
-    const sfx = new Audio("/sfx/selectSfx.wav");
-    sfx.volume = 0.85;
-    sfx.play().catch(() => {});
-  };
-
-  const playCloseSfx = () => {
-    const sfx = new Audio("/sfx/closeSfx.wav");
-    sfx.volume = 0.85;
-    sfx.play().catch(() => {});
   };
 
   /* ---------------- TRANSITION ---------------- */
 
   const transitionTo = (screen: string) => {
     if (change) return;
-    if (screen === "menu" || screen === "start") playCloseSfx(); else playSelectSfx();
+    const back = screen === "menu" || screen === "start" || PARENTS[currentScreen] === screen;
+    playSfx(back ? SFX.close : SFX.select);
     clearTimeout(openTimer.current);
-    setChange(screen);
+    setChange({ to: screen, variant: back && screen !== "start" ? "back" : VARIANTS[screen] ?? "open" });
   };
 
   // With everything covered: puts the new screen and waits until it has something to show
   const swap = async () => {
     if (!change) return;
-    if (change === "start") closeMenu();
+    if (change.to === "start") closeMenu();
     else {
       setShowMenu(false);
-      setCurrentScreen(change);
+      setCurrentScreen(change.to);
     }
     for (let i = 0; i < 3; i++) await nextFrame();
     const video = main.current?.querySelector("video");
@@ -135,18 +115,18 @@ export default function Menu() {
   const handleKeyDown = useEffectEvent((e: KeyboardEvent) => {
       if (change) return;
       if (e.key === "Escape" && currentScreen !== "menu") {
-        transitionTo("menu");
+        transitionTo(PARENTS[currentScreen] ?? "menu");
         return;
       }
 
       if (currentScreen === "menu" && showMenu) {
         if (e.key === "Escape") transitionTo("start");
         if (e.key === "ArrowDown") {
-          playNavigationSfx();
+          playSfx(SFX.move);
           activate((active + 1) % menuItems.length);
         }
         if (e.key === "ArrowUp") {
-          playNavigationSfx();
+          playSfx(SFX.move);
           activate((active + menuItems.length - 1) % menuItems.length);
         }
         if (e.key === "Enter") {
@@ -164,8 +144,6 @@ export default function Menu() {
 
   return (
     <main ref={main} className="relative w-screen h-screen overflow-hidden">
-
-      <audio ref={audioRef} loop preload="none" />
 
       {/* ── SPLASH ── */}
       <AnimatePresence>
@@ -203,26 +181,28 @@ export default function Menu() {
               items={menuItems}
               active={active}
               animKey={animKey}
-              onHover={(i) => { if (i !== active) { activate(i); playNavigationSfx(); } }}
+              onHover={(i) => { if (i !== active) { activate(i); playSfx(SFX.move); } }}
               onPick={(i) => { if (i !== active) activate(i); transitionTo(menuItems[i].screen); }}
               onClose={() => transitionTo("start")}
             />
           )}
 
           {/* SCREENS */}
-          {currentScreen === "about"   && <About />}
-          {currentScreen === "resume"  && <Resume />}
-          {currentScreen === "github"  && <Github />}
-          {currentScreen === "socials"   && <Socials />}
+          {currentScreen === "habits"    && <Habits />}
+          {currentScreen === "library"   && <Library />}
+          {currentScreen === "notes"     && <Notes />}
           {currentScreen === "sideproj"  && <Projects />}
           {currentScreen === "mail"      && <Mail />}
           {currentScreen === "calendar"  && <Calendar />}
+          {currentScreen === "system"    && <System onOpen={page => transitionTo(page === "teclas" ? "controls" : "settings")} onTitle={() => transitionTo("start")} />}
+          {currentScreen === "settings"  && <Settings />}
+          {currentScreen === "controls"  && <Settings start="teclas" />}
 
         </>
       )}
 
       {/* TRANSITION */}
-      {change && <Transition key={change} variant={VARIANTS[change] ?? "open"} onCovered={swap} onEnd={() => setChange(null)} />}
+      {change && <Transition key={change.to} variant={change.variant} onCovered={swap} onEnd={() => setChange(null)} />}
 
     </main>
   );

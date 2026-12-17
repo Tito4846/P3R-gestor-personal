@@ -7,16 +7,19 @@ import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react
 import { AnimatePresence, motion } from "framer-motion";
 import { DEFAULTS, type PlayMode, type Settings as Config } from "@/data/ajustes";
 import { settings } from "./almacen";
+import { loadMoney, useMoney } from "./dinero";
 import type { HeroScene } from "./heroEngine";
 import { Camp, Cursor, Guide, LIST_IN, Par, Piece, Txt, heading, poly } from "./camp";
 import { frames } from "./p3r";
 import Playlist, { AQUA, LIST_X, NAVY, RED } from "./Playlist";
 import { Sheet, Unsaved, useKeys } from "./registro";
 import { FONT, SFX, playSfx } from "./shared";
+import { gmailKey } from "@/lib/gmail";
+import { openLink } from "@/data/portfolio";
 
 const ROW_Y = (i: number) => 236 + i * 78;
 
-type Page = "inicio" | "musica" | "sonido" | "pantalla" | "teclas";
+type Page = "inicio" | "musica" | "sonido" | "pantalla" | "conexiones" | "teclas";
 
 // ── BOARD ─────────────────────────────────────────────────────────────────────
 
@@ -70,6 +73,7 @@ interface Row {
   label: string; help: string; value: string | number;
   change: (by: 1 | -1, around: boolean) => void;   // around: with Enter, which has no direction
   set?: (v: number) => void;
+  plain?: boolean;                                 // only told: no arrows
 }
 
 const MODES: [PlayMode, string][] = [["azar", "Al azar"], ["orden", "En orden"], ["uno", "Repetir una"]];
@@ -80,7 +84,7 @@ const volume = (key: "music" | "sfx", now: number) => ({
   set: (v: number) => put({ [key]: v }),
   change: (by: 1 | -1, around: boolean) => put({ [key]: around ? (now ? 0 : DEFAULTS[key]) : Math.max(0, Math.min(10, now + by)) }),
 });
-const onOff = (key: "water" | "shards" | "fast" | "wallet" | "routine" | "hush", now: boolean, yes = "Sí", no = "No") => ({
+const onOff = (key: "water" | "shards" | "fast" | "wallet" | "hush", now: boolean, yes = "Sí", no = "No") => ({
   value: now ? yes : no,
   change: () => put({ [key]: !now }),
 });
@@ -101,7 +105,19 @@ const screenRows = (s: Config, full: boolean): Row[] => [
   { label: "Luz del agua", help: "Reflejos en movimiento detrás de los menús", ...onOff("water", s.water) },
   { label: "Cristales", help: "Pedacitos de color que van cayendo", ...onOff("shards", s.shards) },
   { label: "Dinero en el menú", help: "El recuadro de arriba a la izquierda", ...onOff("wallet", s.wallet) },
-  { label: "Rutina en el menú", help: "El resumen de hábitos de arriba a la derecha", ...onOff("routine", s.routine) },
+];
+
+const GMAIL = { falta: ["Sin conectar", "Enter abre Google. Los pasos están en CONEXIONES.md"], mal: ["Clave inválida", "El ID tiene que terminar en .apps.googleusercontent.com"], bien: ["Lista", "Entrá a MENSAJES y pulsá G para ver tu bandeja"] };
+const ago = (iso: string) => { const d = new Date(iso); return `${d.getDate()}/${d.getMonth() + 1} a las ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+const linkRows = ({ state, updated, busy }: ReturnType<typeof useMoney>): Row[] => [
+  { label: "Gmail", plain: true, value: GMAIL[gmailKey][0], help: GMAIL[gmailKey][1], change: (_, enter) => { if (enter && gmailKey !== "bien") openLink("https://console.cloud.google.com/auth/clients"); } },
+  {
+    label: "Mercado Pago", plain: true,
+    value: busy ? "Consultando…" : { "sin clave": "Sin conectar", listo: "Conectado", preparando: "Preparando", error: "Con problemas" }[state],
+    help: busy ? "Leyendo el saldo" : state === "sin clave" ? "Enter abre Mercado Pago. Los pasos están en CONEXIONES.md" : state === "error" ? "Enter vuelve a probar" : (state === "preparando" ? "El reporte tarda unos minutos; se actualiza solo" : `Saldo del ${ago(updated ?? "")}. Enter lo actualiza`),
+    change: (_, enter) => { if (!enter) return; if (state === "sin clave" && !busy) openLink("https://www.mercadopago.com.ar/developers/panel/app"); else loadMoney(true); },
+  },
 ];
 
 function Value({ row, on, change }: { row: Row; on: boolean; change: (by: 1 | -1) => void }) {
@@ -128,8 +144,8 @@ function Value({ row, on, change }: { row: Row; on: boolean; change: (by: 1 | -1
     </div>
   );
   return (
-    <div style={{ position: "absolute", left: 606, top: 8, width: 460, height: 60, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-      {arrow(-1)}<Txt size={42} color={ink} align="center">{row.value}</Txt>{arrow(1)}
+    <div style={{ position: "absolute", left: 606, top: 8, width: 460, height: 60, display: "flex", alignItems: "center", justifyContent: row.plain ? "center" : "space-between" }}>
+      {!row.plain && arrow(-1)}<Txt size={42} color={ink} align="center">{row.value}</Txt>{!row.plain && arrow(1)}
     </div>
   );
 }
@@ -171,33 +187,36 @@ const Controls = () => (
 
 // ── SCREEN ────────────────────────────────────────────────────────────────────
 
-const INDEX: { page?: Page; label: string; help: string }[] = [
+const INDEX: { page?: Page; name?: boolean; label: string; help: string }[] = [
   { page: "musica",   label: "Música de fondo",          help: "Elegir las canciones que suenan" },
   { page: "sonido",   label: "Ajustes de sonido",        help: "Cambiar el volumen y el orden" },
   { page: "pantalla", label: "Ajustes de visualización", help: "Cambiar lo que se ve" },
+  { page: "conexiones", label: "Conexiones",             help: "Gmail y Mercado Pago" },
   { page: "teclas",   label: "Controles",                help: "Ver qué hace cada tecla" },
+  { name: true, label: "Tu nombre",              help: "Volver a firmar el contrato" },
   { label: "Restablecer ajustes", help: "Volver a los valores del principio" },
 ];
 
 const QUESTION: Record<Page, string> = {
-  inicio: "¿Qué querés cambiar?", musica: "¿Qué querés escuchar?", sonido: "¿Cómo querés cambiarlo?", pantalla: "¿Cómo querés cambiarlo?", teclas: "Controles",
+  inicio: "¿Qué querés cambiar?", musica: "¿Qué querés escuchar?", sonido: "¿Cómo querés cambiarlo?", pantalla: "¿Cómo querés cambiarlo?", conexiones: "¿Qué querés conectar?", teclas: "Controles",
 };
 
-export default function Settings({ start = "inicio" }: { start?: Page }) {
+export default function Settings({ start = "inicio", onName }: { start?: Page; onName?: () => void }) {
   const { data: s, status } = settings.use();
-  const full = useFull();
+  const full = useFull(), money = useMoney();
   const [page, setPage]   = useState<Page>(start);
   const [home, setHome]   = useState(0);      // chosen row of the index…
   const [line, setLine]   = useState(0);      // …and of the page that is open
   const [sheet, setSheet] = useState(false);
 
-  const rows = page === "sonido" ? soundRows(s) : page === "pantalla" ? screenRows(s, full) : null;
+  const rows = page === "sonido" ? soundRows(s) : page === "pantalla" ? screenRows(s, full) : page === "conexiones" ? linkRows(money) : null;
 
   const open = (i: number) => {
     setHome(i);
+    if (INDEX[i].name) { onName?.(); return; }
     playSfx(SFX.select);
     const to = INDEX[i].page;
-    if (to) { setPage(to); setLine(0); } else setSheet(true);
+    if (to) { setPage(to); setLine(0); if (to === "conexiones") loadMoney(); } else setSheet(true);
   };
   const back = () => { playSfx(SFX.close); setPage("inicio"); };
   const pickHome = (i: number) => { if (i !== home) { setHome(i); playSfx(SFX.move); } };
@@ -276,6 +295,7 @@ export default function Settings({ start = "inicio" }: { start?: Page }) {
               ))}
             </>
           )}
+          {page === "conexiones" && line === 1 && money.error && !money.busy && <div style={{ position: "absolute", left: 110, top: ROW_Y(2) }}><Par size={36} color="#fff" width={940}>{money.error}</Par></div>}
           {page === "musica" && <Playlist onSheet={setSheet} />}
           {page === "teclas" && <Controls />}
         </motion.div>
@@ -286,6 +306,7 @@ export default function Settings({ start = "inicio" }: { start?: Page }) {
         keys={page === "inicio" ? [["↵", "Confirmar", () => open(home)], ["ESC", "Atrás"]]
           : page === "musica" ? [["↵", "Escuchar o pausar"], ["ESC", "Atrás", back]]
           : page === "teclas" ? [["ESC", "Atrás", start === "teclas" ? undefined : back]]
+          : page === "conexiones" ? [["↵", line === 0 || money.state === "sin clave" ? "Abrir" : "Actualizar"], ["ESC", "Atrás", back]]
           : [["← →", "Cambiar"], ["ESC", "Atrás", back]]}
       />
       <Unsaved status={status} />
@@ -293,7 +314,7 @@ export default function Settings({ start = "inicio" }: { start?: Page }) {
       <AnimatePresence>
         {sheet && page === "inicio" && (
           <Sheet title="¿RESTABLECER LOS AJUSTES?" saveLabel="Restablecer" onSave={reset} onCancel={() => { setSheet(false); playSfx(SFX.close); }}>
-            <Par size={36} color="#fff" width={760}>{"El volumen, la lista y la pantalla vuelven a como estaban al principio.\n\nTus canciones y sus nombres quedan."}</Par>
+            <Par size={36} color="#fff" width={760}>{"El volumen, la lista y la pantalla vuelven a como estaban al principio.\n\nTus canciones y sus nombres quedan, y tu nombre también."}</Par>
           </Sheet>
         )}
       </AnimatePresence>

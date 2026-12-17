@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MAIL, composeGmail, type MailMessage } from "@/data/portfolio";
 import { CURVE_UP3, frames, portraitLarge, portraitThumb } from "./p3r";
 import { BLUE, FONT, KeyHint, moonPhase, playSfx, randomBackground, useStageScale } from "./shared";
-import { gmailConfigured, loadGoogleSignIn, listInbox, getAddress, getBody, type GmailItem } from "@/lib/gmail";
+import { gmailConfigured, gmailKey, loadGoogleSignIn, listInbox, getAddress, getBody, type GmailItem } from "@/lib/gmail";
 
 // ── CONFIG ────────────────────────────────────────────────────────────────────
 
@@ -329,7 +329,7 @@ export default function Mail() {
   // G: switch between your own messages and the real Gmail inbox
   const toggleSource = () => {
     if (!gmailConfigured) {
-      showNotice("Gmail todavía no está configurado: seguí los pasos del README.");
+      showNotice(gmailKey === "mal" ? "El ID de cliente de Gmail no es válido: tiene que terminar en .apps.googleusercontent.com" : "Gmail todavía no está configurado: mirá SISTEMA → AJUSTES → Conexiones.");
       return;
     }
     playSfx("/sfx/selectSfx.wav");

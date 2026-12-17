@@ -1,10 +1,10 @@
 "use client";
 
-// Keeps Biblioteca, Hábitos, Notas and Ajustes in memory and in `guardado/*.json` (see app/api/datos).
+// Keeps Biblioteca, Hábitos, Proyectos, Notas, Ajustes and the name in memory and in `guardado/*.json` (see app/api/datos).
 
 import { useSyncExternalStore } from "react";
 import { DEFAULTS, readSettings, type Settings } from "@/data/ajustes";
-import { NO_HABITS, type HabitData, type MediaItem, type Note } from "@/data/registro";
+import { NOBODY, NO_HABITS, type HabitData, type MediaItem, type Note, type Profile, type Project } from "@/data/registro";
 
 export type Status = "cargando" | "listo" | "sin leer" | "sin guardar";
 interface State<T> { data: T; status: Status }
@@ -87,4 +87,9 @@ function createStore<T extends object>(name: string, empty: T, read: (raw: unkno
 export const library = createStore<MediaItem[]>("biblioteca", []);
 export const habits  = createStore<HabitData>("habitos", NO_HABITS);
 export const notes   = createStore<Note[]>("notas", []);
+export const projects = createStore<Project[]>("proyectos", []);
 export const settings = createStore<Settings>("ajustes", DEFAULTS, readSettings);
+export const profile = createStore<Profile>("perfil", NOBODY, raw => {
+  const { name, surname } = raw as Partial<Profile>;
+  return { name: typeof name === "string" ? name : "", surname: typeof surname === "string" ? surname : "" };
+});

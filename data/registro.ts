@@ -5,6 +5,10 @@ import { addDays, weekday } from "./fechas";
 
 export const newId = () => crypto.randomUUID();
 
+/** Quien firmó el contrato la primera vez que abrió la página. */
+export interface Profile { name: string; surname: string }
+export const NOBODY: Profile = { name: "", surname: "" };
+
 // ══ BIBLIOTECA ═══════════════════════════════════════════════════════════════
 
 export type Category = "libro" | "manga" | "serie" | "juego" | "curso" | "doc";
@@ -124,6 +128,32 @@ export const levelOf = (points: number) => {
   const level = LEVELS.findLastIndex(need => points >= need);
   const next = LEVELS[level + 1];
   return { level, next, rate: next === undefined ? 1 : (points - LEVELS[level]) / (next - LEVELS[level]) };
+};
+
+// ══ PROYECTOS ════════════════════════════════════════════════════════════════
+
+export interface Task { id: string; text: string; done: boolean }
+
+export interface Project {
+  id: string;
+  name: string;
+  status: "idea" | "abierto" | "pausado" | "completado";
+  deadline?: string;      // AAAA-MM-DD
+  tasks: Task[];
+  url: string;            // puede quedar vacío
+}
+
+/** Lo que dice el cartel, con los estados de las misiones del juego. Sale solo de las tareas y la fecha. */
+export type ProjectState = "informar" | "caducada" | "progreso" | "disponible" | "suspendida" | "desconocida" | "completada";
+
+export const projectState = (p: Project, today: string): ProjectState => {
+  if (p.status === "idea") return "desconocida";
+  if (p.status === "completado") return "completada";
+  if (p.status === "pausado") return "suspendida";
+  const done = p.tasks.filter(t => t.done).length;
+  if (done && done === p.tasks.length) return "informar";
+  if (p.deadline && p.deadline < today) return "caducada";
+  return done ? "progreso" : "disponible";
 };
 
 // ══ NOTAS ════════════════════════════════════════════════════════════════════

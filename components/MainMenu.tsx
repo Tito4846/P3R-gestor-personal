@@ -2,13 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { WALLET } from "@/data/portfolio";
-import { habits, settings } from "./almacen";
+import { settings } from "./almacen";
+import { useMoney, walletText } from "./dinero";
 import { Guide } from "./camp";
-import { useToday } from "./registro";
-import { isDue, levelOf, pointsOf, streakOf } from "@/data/registro";
 import { F, frames } from "./p3r";
-import { FONT, GEO, MENU_FONT, useStageScale } from "./shared";
+import { MENU_FONT, useStageScale } from "./shared";
 
 export interface MenuItem {
   label: string;
@@ -71,8 +69,7 @@ const mask = (src: string): React.CSSProperties => {
 };
 
 function Wallet() {
-  // 73797 → "73,797"; anything that is not a number is written as it is
-  const text = typeof WALLET.amount === "number" ? String(WALLET.amount).replace(/\B(?=(\d{3})+$)/g, ",") : String(WALLET.amount);
+  const { amount: text, label } = walletText(useMoney());
   const digits = /^[\d,]+$/.test(text);
   return (
     <motion.div
@@ -89,60 +86,22 @@ function Wallet() {
             ))
           : <span style={{ fontFamily: MENU_FONT, fontSize: 32 }}>{text}</span>}
       </div>
-      <div style={{ marginTop: 5, fontFamily: MENU_FONT, fontStyle: "italic", fontWeight: 800, fontSize: 16.5, lineHeight: "20px", letterSpacing: -0.4, color: "#000", whiteSpace: "nowrap" }}>{WALLET.label}</div>
-    </motion.div>
-  );
-}
-
-// ── TODAY'S ROUTINE ───────────────────────────────────────────────────────────
-
-/** Small summary of HÁBITOS, top right. */
-function Routine() {
-  const { data } = habits.use();
-  const today = useToday();
-  if (!data.habits.length) return null;
-  const due = data.habits.filter(h => isDue(h, today)), done = due.filter(h => h.done.includes(today)).length;
-  const streak = Math.max(...data.habits.map(h => streakOf(h, today)));
-  const complete = done === due.length;
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} transition={frames(10, 12)}
-      style={{ position: "absolute", right: 60, top: 56, width: 330, pointerEvents: "none", fontFamily: FONT, fontStyle: "italic", fontWeight: 800, color: "#fff" }}
-    >
-      <div style={{ transform: "skewX(-12deg)", background: "rgba(4,8,70,0.82)", borderLeft: `10px solid ${complete ? "#7dffa0" : PINK}`, padding: "10px 22px 12px" }}>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-          <span style={{ fontSize: 24, color: FRONT }}>{due.length ? (complete ? "RUTINA COMPLETA" : "RUTINA DE HOY") : "HOY DESCANSÁS"}</span>
-          {due.length > 0 && <span style={{ marginLeft: "auto", fontFamily: GEO, fontWeight: 900, fontSize: 38, lineHeight: "38px", letterSpacing: -2 }}>{done}/{due.length}</span>}
-        </div>
-        {due.length > 0 && (
-          <div style={{ display: "flex", gap: 4, margin: "8px 0" }}>
-            {due.map((h, i) => <div key={h.id} style={{ flex: 1, height: 10, background: i < done ? (complete ? "#7dffa0" : FRONT) : "rgba(255,255,255,0.2)" }} />)}
-          </div>
-        )}
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 14, fontSize: 21, whiteSpace: "nowrap" }}>
-          <span style={{ whiteSpace: "nowrap" }}>Racha <b style={{ color: "#ffee33" }}>{streak}</b></span>
-          {complete && due.length > 0 && <span style={{ color: "#7dffa0" }}>¡Bien ahí!</span>}
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0 16px", marginTop: 4, fontSize: 21 }}>
-          {data.stats.map(s => <span key={s.id} style={{ whiteSpace: "nowrap" }}>{s.name.slice(0, 3).toUpperCase()} <b style={{ color: FRONT }}>{levelOf(pointsOf(data, s)).level + 1}</b></span>)}
-        </div>
-      </div>
+      <div style={{ marginTop: 5, fontFamily: MENU_FONT, fontStyle: "italic", fontWeight: 800, fontSize: 16.5, lineHeight: "20px", letterSpacing: -0.4, color: "#000", whiteSpace: "nowrap" }}>{label}</div>
     </motion.div>
   );
 }
 
 // ── COMPONENT ─────────────────────────────────────────────────────────────────
 
-export default function MainMenu({ items, active, animKey, onHover, onPick, onClose }: {
+export default function MainMenu({ items, active, animKey, onHover, onPick }: {
   items: MenuItem[];
   active: number;
   animKey: number;                 // changes every time the selection moves
   onHover: (i: number) => void;
   onPick: (i: number) => void;
-  onClose: () => void;
 }) {
   const scale = useStageScale();
-  const { wallet, routine } = settings.use().data;
+  const { wallet } = settings.use().data;
   // Until the selection moves, the cursor plays its opening; afterwards, the bounce
   const [firstKey] = useState(animKey);
   const opening = animKey === firstKey;
@@ -199,7 +158,6 @@ export default function MainMenu({ items, active, animKey, onHover, onPick, onCl
   return (
     <div className="absolute z-20" style={{ left: "50%", top: "50%", width: 1920, height: 1080, transform: `translate(-50%, -50%) scale(${scale})`, pointerEvents: "none" }}>
       {wallet && <Wallet />}
-      {routine && <Routine />}
 
       <svg viewBox="0 0 1920 1080" width="1920" height="1080" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
         <style>{CURSOR_CSS}</style>
@@ -226,7 +184,7 @@ export default function MainMenu({ items, active, animKey, onHover, onPick, onCl
         {entry(active)}
       </svg>
 
-      <Guide text={items[active].help} keys={[["↵", "Confirmar", () => onPick(active)], ["ESC", "Cerrar", onClose]]} />
+      <Guide text={items[active].help} keys={[["↵", "Confirmar", () => onPick(active)]]} />
     </div>
   );
 }

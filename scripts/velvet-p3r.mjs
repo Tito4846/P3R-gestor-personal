@@ -56,9 +56,9 @@ const agua = await sharp(path.join(ui, "Common/2D/Textures/T_UI_2D_WaterCaustics
 await sharp({ create: { width: agua.info.width, height: agua.info.height, channels: 3, background: "#5b8cff" } })
   .joinChannel(agua.data, { raw: { width: agua.info.width, height: agua.info.height, channels: agua.info.channels } }).webp({ quality: 85 }).toFile(path.join(salida, "agua.webp"));
 
-// ── Entrada (UI/Wipe/VelvetRoom): reja, una puerta suelta, niebla, luz del piso y viñeteado ──
+// ── Entrada (UI/Wipe/VelvetRoom): reja, una puerta suelta, niebla, luz del piso, viñeteado y la silueta de Elizabeth ──
 const entrada = path.join(ui, "Wipe/VelvetRoom/Texture/T_UI_Wipe_VelvetRoom_00_texture.png");
 for (const [archivo, left, top, width, height] of [
-  ["reja", 1, 1, 2046, 896], ["puerta", 498, 1, 704, 896], ["niebla", 1, 898, 679, 679], ["luz", 1054, 898, 960, 245], ["vineta", 1054, 1145, 480, 270],
+  ["reja", 1, 1, 2046, 896], ["puerta", 498, 1, 704, 896], ["niebla", 1, 898, 679, 679], ["luz", 1054, 898, 960, 245], ["vineta", 1054, 1145, 480, 270], ["silueta", 681, 898, 372, 960],
 ]) await sharp(entrada).extract({ left, top, width, height }).webp({ quality: 85 }).toFile(path.join(salida, `${archivo}.webp`));
 console.log("Listo:", salida);

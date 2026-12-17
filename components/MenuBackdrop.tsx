@@ -110,28 +110,27 @@ function Splash({ go, onEnd }: { go: boolean; onEnd: () => void }) {
 
 // ── ROOM ──────────────────────────────────────────────────────────────────────
 
-/** Faint shapes of the place under the water. */
+// [x, width] of the pillars, the far ones first
+const FAR_PILLARS = [[778, 22], [1004, 16], [1236, 24], [1662, 18], [1846, 20]], PILLARS = [[896, 40], [1112, 46], [1292, 58], [1452, 64], [1756, 50]];
+
+/** Faint shapes of the place under the water: pillars that get lost in the light above and in the dark below. */
 export function Room() {
-  const dark = "rgba(6,40,160,0.22)", light = "rgba(120,205,255,0.16)";
   return (
     <svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-      <g fill={dark}>
-        <rect x="778" y="110" width="26" height="460" /><rect x="1112" y="70" width="24" height="640" />
-        <rect x="1232" y="60" width="26" height="680" /><rect x="1286" y="80" width="54" height="1000" />
-        <rect x="1448" y="30" width="52" height="1050" /><rect x="1768" y="280" width="18" height="300" />
-        <path d="M700 572 Q1100 560 1320 632 T1920 618 V640 Q1600 676 1300 654 T700 596Z" />
-        <path d="M1340 548 H1920 V566 H1340Z M1655 560 h14 v270 h-14Z M1520 640 h40 v66 h-40Z M1610 650 h44 v60 h-44Z M1780 650 h34 v62 h-34Z M1870 650 h50 v66 h-50Z" />
-        <path d="M690 900 Q1200 860 1920 910 V1080 H690Z" opacity="0.5" />
-      </g>
-      <g fill={light}>
-        <rect x="895" y="60" width="14" height="520" /><rect x="1136" y="80" width="5" height="600" />
-        <rect x="1504" y="30" width="26" height="1010" /><rect x="1316" y="420" width="20" height="640" />
-        <path d="M905 76 Q1150 44 1450 66 V72 Q1150 52 905 84Z M1520 262 L1920 186 V196 L1520 272Z M1520 238 L1920 206 V212 L1520 246Z" />
-        <path d="M1000 100 h116 v112 q-60 18 -116 4Z" opacity="0.7" />
-      </g>
-      <g stroke={light} strokeWidth="3" fill="none">
-        <path d="M700 650 Q1000 690 1290 690 M820 740 Q1050 700 1290 750 M1530 530 L1920 518 M1530 586 L1920 600 M760 960 Q1200 900 1290 905 M1530 880 Q1700 872 1920 884" />
-      </g>
+      <defs>
+        {[["dark", "#0628a0", 0.24], ["far", "#0628a0", 0.13], ["lit", "#78cdff", 0.2]].map(([id, color, top]) => (
+          <linearGradient key={id} id={`room-${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1080">
+            <stop offset="0" stopColor={color as string} stopOpacity="0" /><stop offset="0.2" stopColor={color as string} stopOpacity={top} />
+            <stop offset="0.62" stopColor={color as string} stopOpacity={top} /><stop offset="0.94" stopColor={color as string} stopOpacity="0" />
+          </linearGradient>
+        ))}
+        <linearGradient id="room-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#03108a" stopOpacity="0" /><stop offset="1" stopColor="#03108a" stopOpacity="0.45" /></linearGradient>
+      </defs>
+      {FAR_PILLARS.map(([x, w]) => <rect key={x} x={x} width={w} height="1080" fill="url(#room-far)" />)}
+      {PILLARS.map(([x, w]) => (
+        <g key={x}><rect x={x} width={w} height="1080" fill="url(#room-dark)" /><rect x={x + w} width={w * 0.22} height="1080" fill="url(#room-lit)" /></g>
+      ))}
+      <path d="M-200 720 Q960 600 2120 720 V1300 H-200Z" fill="url(#room-floor)" />
     </svg>
   );
 }

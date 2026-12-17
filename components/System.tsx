@@ -20,7 +20,7 @@ interface Entry {
   cursor: { angle: number; sx: number; sy: number; white: Tri; pink: Tri };
 }
 
-// The game has seven entries; these are the five that do something here, with the gaps closed (y)
+// The game has seven entries; these are the four that do something here, with the gaps closed (y)
 const ENTRIES: Entry[] = [
   { id: "teclas", piece: "1030", w: 880, help: "Ver los controles", x: -30, y: 0, angle: -7, off: 0.65, on: 0.95, color: "#69fbfa",
     cursor: { angle: 12.5, sx: 1.5, sy: 1.3, white: [254, -131, 191, 23, -189, 72], pink: [266, -134, 198, 25, -218, 68] } },
@@ -30,8 +30,6 @@ const ENTRIES: Entry[] = [
     cursor: { angle: 8, sx: 1.3, sy: 1, white: [331, -105, 209, 90, -331, 53], pink: [348, -102, 221, 84, -333, 46] } },
   { id: "guardar", piece: "1034", w: 1200, help: "Guardar una copia de tus datos", x: 0, y: 240, angle: -4, off: 0.7, on: 0.95, color: "#ccf9ff",
     cursor: { angle: 10, sx: 1.2, sy: 1.1, white: [330, -110, 213, 57, -388, 102], pink: [338, -96, 217, 67, -384, 90] } },
-  { id: "titulo", piece: "1036", w: 1200, help: "Volver a la pantalla de inicio", x: 0, y: 350, angle: 7, off: 0.6, on: 0.75, color: "#12c8ff", back: true,
-    cursor: { angle: 11, sx: 1.3, sy: 1, white: [365, -120, 173, 69, -315, 46], pink: [382, -110, 187, 79, -318, 46] } },
 ];
 const ORIGIN = { x: 1424, y: 205 };
 const DISC = { x: 1547, y: -193, r: 1109 };   // the letters go around this circle
@@ -50,7 +48,7 @@ const cursorPoints = ({ angle, sx, sy }: Entry["cursor"], t: Tri) => {
   return out.join(" ");
 };
 
-export default function System({ onOpen, onTitle }: { onOpen: (page: "ajustes" | "teclas") => void; onTitle: () => void }) {
+export default function System({ onOpen }: { onOpen: (page: "ajustes" | "teclas") => void }) {
   const scale = useStageScale();
   const [active, setActive] = useState(1);
   const [moved, setMoved]   = useState(0);
@@ -68,7 +66,6 @@ export default function System({ onOpen, onTitle }: { onOpen: (page: "ajustes" |
     const { id } = ENTRIES[i];
     if (i !== active) { setActive(i); setMoved(m => m + 1); }
     if (id === "ajustes" || id === "teclas") onOpen(id);
-    if (id === "titulo") onTitle();
     if (id === "cargar") { playSfx(SFX.select); picker.current?.click(); }
     if (id === "guardar") {
       playSfx(SFX.select);

@@ -1,11 +1,11 @@
-// Guarda Biblioteca, Hábitos, Notas y Ajustes en archivos de la carpeta `guardado/` del proyecto,
+// Guarda Biblioteca, Hábitos, Proyectos, Notas, Ajustes y el nombre en archivos de la carpeta `guardado/` del proyecto,
 // para que no se pierdan si se limpia el navegador.
 
 import fs from "node:fs/promises";
 import path from "node:path";
 import { refuse as refuseOutsiders } from "@/lib/local";
 
-const NAMES = ["biblioteca", "habitos", "notas", "ajustes"];
+const NAMES = ["biblioteca", "habitos", "notas", "proyectos", "ajustes", "perfil"];
 const FOLDER = path.join(/* turbopackIgnore: true */ process.cwd(), "guardado");
 
 type Context = { params: Promise<{ nombre: string }> };

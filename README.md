@@ -19,7 +19,7 @@ Modo desarrollo (los cambios se ven al instante):
 npm run dev
 ```
 
-Después abrir [http://localhost:3000](http://localhost:3000) y hacer clic en la pantalla de inicio.
+Después abrir [http://localhost:3000](http://localhost:3000): entra directo al menú. La primera vez pide nombre y apellido en el contrato (después se cambian en **SISTEMA → AJUSTES → Tu nombre**). La música arranca con la primera tecla o clic, porque el navegador no deja que suene antes.
 Para pararlo: `Ctrl + C` en la terminal.
 
 Versión optimizada (hay que volver a compilar después de cada cambio):
@@ -31,11 +31,11 @@ npm run start
 
 ## Dónde editar el contenido
 
-- `data/portfolio.ts`: textos de PROYECTOS, MENSAJES y CALENDARIO, y el dinero del menú. Reemplazar los `—` por lo que se quiera.
-- HÁBITOS, BIBLIOTECA y NOTAS se cargan desde la propia página y se guardan solos en la carpeta `guardado/` (un archivo por apartado). Son datos personales: no se suben a git, así que para tener una copia de seguridad hay que usar **SISTEMA → GUARDAR DATOS** (un solo archivo, que también incluye el calendario y los ajustes) o copiar esa carpeta.
+- `data/portfolio.ts`: textos de MENSAJES y CALENDARIO, y el dinero del menú (si no conectaste Mercado Pago). Reemplazar los `—` por lo que se quiera.
+- HÁBITOS, PROYECTOS, BIBLIOTECA y NOTAS se cargan desde la propia página y se guardan solos en la carpeta `guardado/` (un archivo por apartado). Son datos personales: no se suben a git, así que para tener una copia de seguridad hay que usar **SISTEMA → GUARDAR DATOS** (un solo archivo, que también incluye el calendario y los ajustes) o copiar esa carpeta.
 - La música se elige en **SISTEMA → AJUSTES → Música de fondo**. Las canciones propias se agregan desde ahí (botón o arrastrando los archivos) y quedan en `guardado/musica/`; las que ya venían están en `public/audio/`.
 - `data/ajustes.ts`: valores con los que empiezan los ajustes.
-- `data/registro.ts`: reglas de esos tres apartados (categorías, niveles de las estadísticas, rachas).
+- `data/registro.ts`: reglas de esos apartados (categorías, niveles de las estadísticas, rachas).
 - `components/archivados/` y `data/archivado.ts`: los apartados que se sacaron del menú (Sobre mí, Currículum, GitHub y Redes), por si se quieren volver a usar.
 - `data/original-content.ts`: copia del contenido original de la plantilla, solo como referencia (la web no lo usa).
 - `public/`: imágenes, vídeos, música, efectos de sonido y fuentes.
@@ -54,6 +54,14 @@ Habilidad y Misión) con sus colores, tiempos y fuentes:
 
 ```
 node scripts/pantallas-p3r.mjs "C:/ruta/a/Output/Exports"
+```
+
+Para las piezas del calendario de HÁBITOS:
+
+```
+node scripts/rutina-p3r.mjs "C:/ruta/a/Output/Exports"
+node scripts/firma-p3r.mjs "C:/ruta/a/Output/Exports"
+node scripts/contrato-p3r.mjs "C:/ruta/a/Output/Exports"
 ```
 
 y después abrir http://localhost:3000/p3r/catalogo.html
@@ -113,35 +121,10 @@ Lo común está en `components/camp.tsx` (agua, cursores, textos) y
 Los tiempos del juego están en cuadros. La velocidad general se cambia con `FPS` en
 `components/p3r.tsx` (más alto = más rápido).
 
-## Conectar Gmail (sección MENSAJES)
+## Conectar Gmail y Mercado Pago
 
-La sección MENSAJES puede mostrar tu bandeja de entrada real de Gmail (tecla **G**).
-El permiso es de **solo lectura**: el portafolio no puede enviar, borrar ni modificar correos.
-El acceso queda en memoria y vence a la hora (o al recargar la página).
-
-Se configura una sola vez, en la consola de Google Cloud (gratis):
-
-1. Entrar a <https://console.cloud.google.com> con tu cuenta de Google y crear un proyecto nuevo (por ejemplo "Portafolio Persona").
-2. **APIs y servicios → Biblioteca**: buscar **Gmail API** y pulsar **Habilitar**.
-3. **Google Auth Platform** (o "Pantalla de consentimiento de OAuth"):
-   - Tipo de usuario: **Externo**. Nombre de la app y tu correo como contacto.
-   - En **Público / Usuarios de prueba**: agregar tu propia dirección de Gmail.
-   - En **Acceso a datos**: agregar el permiso `https://www.googleapis.com/auth/gmail.readonly`.
-4. **Clientes → Crear cliente**:
-   - Tipo: **Aplicación web**.
-   - **Orígenes de JavaScript autorizados**: `http://localhost:3000`
-   - Crear y copiar el **ID de cliente** (termina en `.apps.googleusercontent.com`).
-5. Pegarlo en el archivo `.env.local` del proyecto:
-
-   ```
-   NEXT_PUBLIC_GOOGLE_CLIENT_ID=123456-abc.apps.googleusercontent.com
-   ```
-
-6. Reiniciar el servidor (`Ctrl + C` y otra vez `npm run dev`).
-
-La primera vez que pulses **G**, Google va a avisar que la app "no está verificada": es normal porque la creaste vos y está en modo de prueba. Elegí *Continuar*.
-
-Si usás `npm run build`, hay que volver a compilar después de cambiar `.env.local`.
+Los pasos están en [CONEXIONES.md](CONEXIONES.md). Las dos conexiones son de solo lectura.
+Para ver si andan: **SISTEMA → AJUSTES → Conexiones**.
 
 ## Controles
 
@@ -159,11 +142,19 @@ Si usás `npm run build`, hay que volver a compilar después de cambiar `.env.lo
 | Enter     | Calendario: agendar algo en el día elegido   |
 | Tab       | Calendario: pasar a los planes del día       |
 | Supr      | Calendario: borrar un plan (pulsar dos veces) |
-| N         | Hábitos, Biblioteca, Notas: crear            |
-| Supr      | Hábitos, Biblioteca, Notas: borrar (pulsar dos veces) |
-| Enter / Espacio | Hábitos: marcar o desmarcar como cumplido hoy (los días pasados, con clic) |
+| N         | Hábitos, Proyectos, Biblioteca, Notas: crear |
+| Supr      | Hábitos, Proyectos, Biblioteca, Notas: borrar (pulsar dos veces) |
+| Enter / Espacio | Hábitos: marcar o desmarcar (también con un clic en el hábito) |
+| ← / →     | Hábitos: ver y corregir otro día               |
+| D         | Hábitos: abrir el detalle (últimas 4 semanas, editar, borrar) |
+| Z         | Hábitos y Proyectos: deshacer lo último que se borró (7 segundos) |
 | X         | Hábitos: ver las estadísticas sociales       |
 | E         | Hábitos y Notas: editar                      |
+| V / P     | Estadísticas sociales: ver cómo se sube de rango o se gana un punto (no guarda nada) |
+| Enter / → | Proyectos: pasar a las tareas (ahí Enter las tilda y Supr las borra); ← o Esc vuelve |
+| A / M / O | Proyectos: agregar una tarea / modificar el proyecto / abrir su enlace |
+| C / P     | Proyectos: completar (o empezar una idea) / pausar |
+| Q / E, X  | Proyectos: en marcha, ideas o completados / ordenar |
 | ← / →     | Biblioteca: restar o sumar progreso          |
 | S         | Biblioteca: cambiar el estado                |
 | Q / E, X  | Biblioteca: filtrar por estado / por categoría |

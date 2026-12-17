@@ -14,12 +14,11 @@ export interface Settings {
   shards: boolean;
   fast: boolean;                     // transiciones más cortas
   wallet: boolean;
-  routine: boolean;
 }
 
 export const DEFAULTS: Settings = {
   music: 3, sfx: 8, hush: false, mode: "azar", pinned: null, off: [], names: {},
-  water: true, shards: true, fast: false, wallet: true, routine: true,
+  water: true, shards: true, fast: false, wallet: true,
 };
 
 const volume = (v: unknown, or: number) => (typeof v === "number" && v >= 0 && v <= 10 ? Math.round(v) : or);
@@ -28,7 +27,7 @@ const volume = (v: unknown, or: number) => (typeof v === "number" && v >= 0 && v
 export const readSettings = (raw: unknown): Settings => {
   const r = (raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
   const s = { ...DEFAULTS };
-  for (const k of ["hush", "water", "shards", "fast", "wallet", "routine"] as const) if (typeof r[k] === "boolean") s[k] = r[k];
+  for (const k of ["hush", "water", "shards", "fast", "wallet"] as const) if (typeof r[k] === "boolean") s[k] = r[k];
   s.music = volume(r.music, s.music);
   s.sfx = volume(r.sfx, s.sfx);
   if (r.mode === "azar" || r.mode === "orden" || r.mode === "uno") s.mode = r.mode;

@@ -11,6 +11,7 @@ import { CURVE_UP3, frames } from "./p3r";
 import ShardButton from "./ShardButton";
 import { FONT, GEO } from "./shared";
 
+export const STAT_COLORS = ["#12f2ff", "#ffee33", "#ff7fe0", "#7dffa0", "#ffa14a", "#c9b6ff"];
 export const NAVY = "#080543", PINK = "#f772f7", RED = "#ff204b";
 
 // ── KEYBOARD AND CLOCK ────────────────────────────────────────────────────────
@@ -105,6 +106,33 @@ export function Sheet({ title, width = 860, saveLabel = "Guardar", onSave, onCan
           </div>
         </div>
       </motion.div>
+    </motion.div>
+  );
+}
+
+// ── SMALL BUTTON ──────────────────────────────────────────────────────────────
+
+/** A click on a button must not take the keys with it. */
+export const stay = (e: React.MouseEvent) => e.preventDefault();
+
+/** Small slanted button, with its key. */
+export function Small({ k, label, color = "#fff", onClick }: { k: string; label: string; color?: string; onClick: () => void }) {
+  return (
+    <motion.button
+      type="button" onMouseDown={stay} onClick={e => { e.stopPropagation(); onClick(); }} whileHover={{ y: -4, scale: 1.06 }} whileTap={{ scale: 0.92 }} transition={frames(4)}
+      style={{ skewX: -12, display: "flex", alignItems: "center", gap: 9, padding: "5px 16px 5px 9px", border: `3px solid ${color}`, background: "#05042e", color, cursor: "pointer", fontFamily: FONT, fontStyle: "italic", fontWeight: 800, fontSize: 24, lineHeight: "30px", whiteSpace: "nowrap" }}
+    >
+      <span style={{ minWidth: 28, padding: "0 6px", background: color, color: "#05042e", fontSize: 18, lineHeight: "26px", textAlign: "center" }}>{k}</span>{label}
+    </motion.button>
+  );
+}
+
+/** For a few seconds after deleting something. Goes inside an AnimatePresence. */
+export function Undo({ name, onUndo }: { name: string; onUndo: () => void }) {
+  return (
+    <motion.div role="status" initial={{ x: -900 }} animate={{ x: 0 }} exit={{ x: -900 }} transition={frames(7)} style={{ position: "absolute", left: -30, bottom: 34, zIndex: 20, display: "flex", alignItems: "center", gap: 26, padding: "10px 34px 10px 76px", background: "#fff", clipPath: "polygon(0 0, 100% 0, 97% 100%, 0 100%)", fontFamily: FONT, fontStyle: "italic", fontWeight: 800, fontSize: 28, color: "#000" }}>
+      <span style={{ maxWidth: 420, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>Borraste «{name}»</span>
+      <Small k="Z" label="Deshacer" color={CYAN} onClick={onUndo} />
     </motion.div>
   );
 }

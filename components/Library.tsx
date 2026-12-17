@@ -5,10 +5,10 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { WALLET } from "@/data/portfolio";
 import { CATEGORIES, MEDIA_STATES, UNITS, advance, newId, type Category, type MediaItem, type MediaState } from "@/data/registro";
-import { library } from "./almacen";
+import { library, profile } from "./almacen";
 import { CURSOR_MOVE, LIST_IN, Par, SQUEEZE, Shards, Txt } from "./camp";
+import { useMoney, walletText } from "./dinero";
 import { CURVE_UP3, frames } from "./p3r";
 import { Choice, FIELD, Field, Sheet, Unsaved, useKeys } from "./registro";
 import { FONT, KeyHint, SFX, playSfx, useStageScale } from "./shared";
@@ -89,6 +89,7 @@ const black: React.CSSProperties = { position: "absolute", background: "#000", t
 
 /** Level and name, and below the money and what is left of the chosen one. */
 function Profile({ level, left }: { level: number; left: string }) {
+  const money = useMoney(), { name, surname } = profile.use().data, who = `${name} ${surname}`.trim() || "—";
   return (
     <motion.div initial={{ x: -500 }} animate={{ x: 0 }} transition={frames(8, 2)} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
       <div style={{ ...black, left: -40, top: 22, width: 460, height: 138, background: "rgba(122,110,255,0.45)" }} />
@@ -98,11 +99,11 @@ function Profile({ level, left }: { level: number; left: string }) {
           <motion.div key={level} initial={{ scale: 2.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={frames(8, 4, CURVE_UP3)}><Numerals value={level} set="n" scale={1.12} color="#fff" /></motion.div>
         </div>
         <Tinted name="nombre" w={336} h={24} color="#a874ff" style={{ position: "absolute", left: 8, top: 58 }} />
-        <div style={{ position: "absolute", left: 0, right: 0, top: 76, textAlign: "center" }}><Txt size={39} color="#b07cff" align="center">Makoto Yuki</Txt></div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 76, textAlign: "center" }}><Txt size={39} color="#b07cff" align="center" style={{ fontSize: Math.min(39, 560 / (who.length || 1)) }}>{who}</Txt></div>
       </div>
       <div style={{ ...black, left: 4, top: 172, width: 318, height: 128 }}>
         <Tinted name="../menu/yen" w={42} h={47} color="#fff" style={{ position: "absolute", left: 18, top: 12 }} />
-        <Txt size={46} color="#fff" align="right" style={{ position: "absolute", right: 30, top: 8 }}>{typeof WALLET.amount === "number" ? String(WALLET.amount).replace(/\B(?=(\d{3})+$)/g, ",") : WALLET.amount}</Txt>
+        <Txt size={46} color="#fff" align="right" style={{ position: "absolute", right: 30, top: 8 }}>{walletText(money).amount}</Txt>
         <div style={{ position: "absolute", left: 100, right: 26, top: 64, height: 2, background: "#a874ff" }} />
         <span style={{ position: "absolute", left: 14, top: 66, fontFamily: FONT, fontWeight: 600, fontSize: 17, color: "#a874ff" }}>te faltan</span>
         <Txt size={38} color="#b07cff" align="right" style={{ position: "absolute", right: 30, top: 72 }}>{left}</Txt>

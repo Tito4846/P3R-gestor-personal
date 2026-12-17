@@ -16,47 +16,9 @@ export const openLink = (url: string) => {
 
 // ══ DINERO ═══════════════════════════════════════════════════════════════════
 
-// El recuadro de arriba a la izquierda del menú principal
+// El recuadro de arriba a la izquierda del menú principal. Con Mercado Pago conectado (ver
+// CONEXIONES.md) muestra el de tu cuenta, y este número no se usa
 export const WALLET = { amount: 73797, label: "dinero actual" };
-
-// ══ PROYECTOS ════════════════════════════════════════════════════════════════
-
-// Cada proyecto es una misión; las dos listas se cambian con Q y E.
-//   n:        número (se puede ordenar por él con X)
-//   name:     nombre del proyecto
-//   deadline: fecha límite, texto libre ("—" si no tiene)
-//   state:    "disponible" | "progreso" | "informar" | "completada" | "caducada" | "suspendida" | "desconocida"
-//   task:     qué falta hacer, un punto por línea
-//   url:      enlace que se abre con Enter (puede quedar vacío)
-
-export type ProjectState = "disponible" | "progreso" | "informar" | "completada" | "caducada" | "suspendida" | "desconocida";
-
-export interface Project {
-  n: number;
-  name: string;
-  deadline: string;
-  state: ProjectState;
-  task: string[];
-  url: string;
-}
-
-export const PROJECT_LISTS: { label: string; items: Project[] }[] = [
-  {
-    label: "Proyectos",
-    items: [
-      { n: 1, name: "—", deadline: "—", state: "progreso",   task: ["—"], url: "" },
-      { n: 2, name: "—", deadline: "—", state: "disponible", task: ["—"], url: "" },
-      { n: 3, name: "—", deadline: "—", state: "completada", task: ["—"], url: "" },
-    ],
-  },
-  {
-    label: "Ideas",
-    items: [
-      { n: 1, name: "—", deadline: "—", state: "desconocida", task: ["—"], url: "" },
-      { n: 2, name: "—", deadline: "—", state: "desconocida", task: ["—"], url: "" },
-    ],
-  },
-];
 
 // ══ MENSAJES ═════════════════════════════════════════════════════════════════
 

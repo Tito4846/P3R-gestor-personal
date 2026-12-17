@@ -9,7 +9,7 @@ import { settings } from "./almacen";
 import { F } from "./p3r";
 import VelvetEntry from "./VelvetEntry";
 
-export type Variant = "open" | "mail" | "back" | "close" | "disc" | "system" | "velvet";
+export type Variant = "open" | "mail" | "back" | "disc" | "system" | "velvet";
 
 // Bands from the first to arrive to the one that ends up covering everything
 const BANDS: Record<Exclude<Variant, "disc" | "velvet">, string[]> = {
@@ -17,7 +17,6 @@ const BANDS: Record<Exclude<Variant, "disc" | "velvet">, string[]> = {
   mail:  ["#00184c", "#00dff7", "#ffffff"],
   back:  ["#0a1a7a", "#33d8ff", "#ffffff"],   // ends in white: the menu's splash starts from it
   system: ["#0a1a7a", "#33d8ff", "#ffffff"], // in white too: the blue disc of SISTEMA opens on it
-  close: ["#1a6aff", "#0a1a7a", "#000000"],   // ends in black: START is already behind
 };
 
 const IN = 260, OUT = 320, STAGGER = 45;      // ms
@@ -40,7 +39,7 @@ function Bands({ variant, onCovered, onEnd }: Props & { variant: Exclude<Variant
   useEffect(() => {
     let alive = true;
     const parts = [...box.current!.children] as HTMLElement[];
-    const from = variant === "back" || variant === "close" ? 1 : -1;   // going back comes from the right
+    const from = variant === "back" ? 1 : -1;   // going back comes from the right
     const at = (side: number) => `translateX(${side * 102}%) skewX(-14deg)`;
     const animations: Animation[] = [];
     const speed = settings.get().fast ? 2 : 1;

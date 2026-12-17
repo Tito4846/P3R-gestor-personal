@@ -20,7 +20,7 @@ const url = (id: string) => `/api/musica/${encodeURIComponent(id)}`;
 const gain = (v: number) => (v / 10) ** 2.5;
 
 let audio: HTMLAudioElement | undefined;
-let wanted = false;        // whether there should be music (START was pressed and nobody paused it)
+let wanted = false;        // whether there should be music (nobody paused it)
 let failed = 0;            // songs in a row that could not be played
 let fading: ReturnType<typeof setInterval> | undefined;
 
@@ -107,10 +107,20 @@ export function toggle() {
   if (wanted) player().play().catch(() => {}); else player().pause();
 }
 
-/** START was pressed. */
+let begun = false;
+/** The menu opened: the music begins, only once. */
 export async function startMusic() {
-  wanted = true;
+  if (begun) return;
+  begun = wanted = true;
   player();
+  // Browsers keep quiet a page nobody has touched yet: in that case it starts with the first click or key
+  const wake = () => {
+    removeEventListener("pointerdown", wake, true);
+    removeEventListener("keydown", wake, true);
+    if (wanted && audio?.paused && audio.getAttribute("src")) audio.play().catch(() => {});
+  };
+  addEventListener("pointerdown", wake, true);
+  addEventListener("keydown", wake, true);
   await Promise.all([state.ready ? undefined : loadTracks(), settings.load()]);
   if (!wanted) return;
   const { pinned } = config();
@@ -119,11 +129,6 @@ export async function startMusic() {
     const all = pool(config());
     if (all.length) play(all[Math.floor(Math.random() * all.length)].id);
   }
-}
-
-export function stopMusic() {
-  wanted = false;
-  if (audio) fadeOut(() => player().pause());
 }
 
 /** Adds songs from the computer. Returns what went wrong, if anything. */

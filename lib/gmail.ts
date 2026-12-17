@@ -4,14 +4,16 @@
 // - Usa el inicio de sesión oficial de Google (Google Identity Services).
 // - Permiso de SOLO LECTURA: no puede enviar, borrar ni modificar correos.
 // - El acceso se guarda solo en memoria y vence a la hora (o al recargar).
-// - Necesita NEXT_PUBLIC_GOOGLE_CLIENT_ID en `.env.local` (ver README).
+// - Necesita NEXT_PUBLIC_GOOGLE_CLIENT_ID en `.env.local` (ver CONEXIONES.md).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+const CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
 const SCOPE     = "https://www.googleapis.com/auth/gmail.readonly";
 const API       = "https://gmail.googleapis.com/gmail/v1/users/me";
 
-export const gmailConfigured = CLIENT_ID.trim() !== "";
+/** "mal" is something that cannot be a client ID, such as the secret pasted by mistake. */
+export const gmailKey = !CLIENT_ID ? "falta" : /^[\w-]+\.apps\.googleusercontent\.com$/.test(CLIENT_ID) ? "bien" : "mal";
+export const gmailConfigured = gmailKey === "bien";
 
 export interface GmailItem {
   id: string;
